@@ -6,7 +6,7 @@
 - [x] Phase 4 — decisions, multi-approver cycles, atomic/idempotent/stale-safe application (API)
 - [x] Phase 5 — issues, tasks, risks, dashboard, activity, report (API)
 - [x] Coherent seed dataset built through domain functions
-- [ ] API integration tests (integrity, permissions, isolation, report)
+- [x] API integration tests (integrity, permissions, isolation, report) — 42 passing
 - [ ] Client UI for all screens
 - [ ] Browser E2E: two-approver story with separate logins
 - [ ] Setup documentation (README)

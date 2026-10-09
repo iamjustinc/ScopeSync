@@ -279,7 +279,8 @@ export async function assessmentWithItems(db: Db, assessmentId: number, includeI
       // True when approved scope moved on after this proposal was written.
       stale: i.baseVersionId != null && i.baseVersionId !== i.currentVersionId,
     })),
-    affected,
+    // Assigned work is internal; clients see affected deliverables and stakeholders only.
+    affected: includeInternal ? affected : affected.filter((x) => x.type !== 'task'),
   };
 }
 

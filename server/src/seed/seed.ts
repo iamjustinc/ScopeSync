@@ -44,10 +44,13 @@ const USERS: Array<{ key: string; name: string; title: string; org: string; orgR
   { key: 'owen', name: 'Owen Fischer', title: 'Retail Systems Lead', org: 'Summit Retail Group', orgRole: 'client', email: 'owen.fischer@summit.example' },
 ];
 
+const hashCache = new Map<string, string>();
+
 export async function seed(opts: { password?: string } = {}) {
   const db = getPool();
   const password = opts.password ?? process.env.SEED_PASSWORD ?? 'scopesync-demo';
-  const hash = await hashPassword(password);
+  const hash = hashCache.get(password) ?? (await hashPassword(password));
+  hashCache.set(password, hash);
 
   const orgIds: Record<string, number> = {};
   for (const [name, kind] of ORGS) {
