@@ -48,11 +48,24 @@ projectRouter.use(projectContext);
 
 projectRouter.get('/', async (req, res) => {
   const p = req.project!;
+  const counts = (await query(
+    getPool(),
+    `SELECT
+       (SELECT COUNT(*)::int FROM client_requests WHERE project_id = $1
+          AND status IN ('pending', 'clarification_requested', 'awaiting_client_approval')) AS "openRequests",
+       (SELECT COUNT(*)::int FROM client_approvals a JOIN change_decisions d ON d.id = a.decision_id
+          JOIN client_requests r ON r.id = d.request_id
+         WHERE r.project_id = $1 AND d.cycle_status = 'awaiting' AND a.response = 'pending' AND a.approver_id = $2) AS "awaitingMyApproval",
+       (SELECT COUNT(*)::int FROM requirement_issues WHERE project_id = $1 AND status <> 'resolved') AS "openIssues",
+       EXISTS (SELECT 1 FROM approved_scopes WHERE project_id = $1) AS "baselineRecorded"`,
+    [p.id, req.user!.id],
+  ))[0];
   res.json({
     project: await getProjectDetail(p.id),
     role: p.role,
     roleLabel: ROLE_LABEL[p.role],
     permissions: permissionsFor(p.role),
+    counts,
   });
 });
 

@@ -188,7 +188,7 @@ export async function listRequests(project: ProjectContext, userId: number, f: L
   }
   const rows = await query(
     getPool(),
-    `SELECT r.seq, r.title, r.status, r.submitted_at AS "submittedAt", r.is_new_scope AS "isNewScope",
+    `SELECT r.id, r.seq, r.title, r.status, r.submitted_at AS "submittedAt", r.is_new_scope AS "isNewScope",
             s.id AS "submitterId", s.name AS "submitterName", ob.id AS "onBehalfOfId", ob.name AS "onBehalfOfName",
             (SELECT string_agg('REQ-' || lpad(q.seq::text, 3, '0'), ', ' ORDER BY q.seq)
                FROM request_requirement_links l JOIN requirements q ON q.id = l.requirement_id

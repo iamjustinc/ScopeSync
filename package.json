@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ScopeSync — scope tracking and change management for client implementation projects",
+  "description": "ScopeSync \u2014 scope tracking and change management for client implementation projects",
   "engines": {
     "node": ">=20"
   },
@@ -11,7 +11,7 @@
     "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "tsx watch --env-file-if-exists=.env server/src/index.ts",
     "dev:web": "vite",
-    "build": "vite build && tsc -p server/tsconfig.json",
+    "build": "vite build && tsc -p server/tsconfig.json && cp -r server/src/db/migrations dist/server/server/src/db/",
     "start": "node --env-file-if-exists=.env dist/server/server/src/index.js",
     "db:migrate": "tsx --env-file-if-exists=.env server/src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env server/src/seed/run.ts",
