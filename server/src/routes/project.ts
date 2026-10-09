@@ -39,6 +39,8 @@ import {
   updateTask,
 } from '../domain/work.js';
 import { activity, dashboard, scopeChangeReport } from '../domain/insights.js';
+import { now } from '../lib/clock.js';
+import { badRequest } from '../lib/errors.js';
 import { id, isoDate, optionalDate, optionalText, parse, text } from '../lib/validation.js';
 
 export const projectRouter = Router({ mergeParams: true });
@@ -177,6 +179,7 @@ const submitSchema = z.object({
   onBehalfOf: id.nullable().optional().transform((v) => v ?? null),
   requirementIds: z.array(id).max(50).default([]),
   isNewScope: z.boolean().default(false),
+  followsRequestId: id.nullable().optional().transform((v) => v ?? null),
 });
 projectRouter.post('/requests', async (req, res) => {
   res.status(201).json(await submitRequest(req.user!, req.project!, parse(submitSchema, req.body)));
@@ -396,5 +399,7 @@ projectRouter.get('/report', async (req, res) => {
     }),
     req.query,
   );
+  if (p.asOf && p.asOf > now().toISOString().slice(0, 10))
+    throw badRequest('Status as of cannot be in the future.', { asOf: 'Choose today or an earlier date.' });
   res.json(await scopeChangeReport(req.project!, req.user!, p));
 });

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { post } from '../api';
 import { useApi, useMutation } from '../hooks';
 import { useBreadcrumbs, useProject } from '../layout';
-import { Card, Empty, Field, FormError, fmtDate, Gate, PageHeader, Pill, useDocumentTitle, useToast } from '../ui';
+import { Card, Empty, ErrorBanner, Field, Loading, FormError, fmtDate, Gate, PageHeader, Pill, useDocumentTitle, useToast } from '../ui';
 
 export function DecisionPage() {
   const ctx = useProject();
@@ -13,7 +13,12 @@ export function DecisionPage() {
   const state = useApi<any>(`${ctx.api}/requests/${key}`);
   const lookups = useApi<any>(`${ctx.api}/lookups`);
   if (!ctx.permissions.recordDecision) return <Empty>Only the project manager can record a decision.</Empty>;
-  return <Gate state={state}>{(d) => <DecisionForm d={d} clients={(lookups.data?.members ?? []).filter((m: any) => m.role === 'client')} />}</Gate>;
+  // Wait for the member list so the requester can be preselected as an approver.
+  return (
+    <Gate state={state}>
+      {(d) => (lookups.data ? <DecisionForm d={d} clients={lookups.data.members.filter((m: any) => m.role === 'client')} /> : lookups.error ? <ErrorBanner error={lookups.error} /> : <Loading />)}
+    </Gate>
+  );
 }
 
 function DecisionForm({ d, clients }: { d: any; clients: any[] }) {

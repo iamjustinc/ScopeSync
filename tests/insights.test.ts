@@ -159,3 +159,56 @@ describe('detailed scope change report', () => {
     expect((await maya.get(`${P1}/report?from=bad&to=2026-09-01`)).status).toBe(400);
   });
 });
+
+describe('report reconciles with the database', () => {
+  it('group counts equal statuses reconstructed directly from request_status_history', async () => {
+    const { getPool } = await import('../server/src/db/pool.js');
+    const maya = await login('maya');
+    for (const asOf of ['2026-09-15', '2026-09-24', '2026-09-30']) {
+      const r = (await maya.get(`${SEPT}&asOf=${asOf}`)).body;
+      const cutoff = `${asOf}T23:59:59.999Z`;
+      const rows = (
+        await getPool().query(
+          `SELECT (SELECT h.status FROM request_status_history h WHERE h.request_id = c.id AND h.changed_at <= $1
+                    ORDER BY h.changed_at DESC, h.id DESC LIMIT 1) AS status
+             FROM client_requests c
+            WHERE c.project_id = 1 AND c.submitted_at >= '2026-09-01T00:00:00Z' AND c.submitted_at <= '2026-09-30T23:59:59.999Z'
+              AND c.submitted_at <= $1`,
+          [cutoff],
+        )
+      ).rows;
+      const expected: Record<string, number> = {};
+      for (const x of rows) expected[x.status] = (expected[x.status] ?? 0) + 1;
+      const got = Object.fromEntries(r.totals.filter((t: any) => t.count).map((t: any) => [t.status, t.count]));
+      expect(got, asOf).toEqual(expected);
+      expect(r.header.includedRecords).toBe(rows.length);
+    }
+  });
+
+  it('rejects a status-as-of date in the future', async () => {
+    const maya = await login('maya');
+    const r = await maya.get(`${SEPT}&asOf=2999-01-01`);
+    expect(r.status).toBe(400);
+    expect(r.body.error.fields.asOf).toBeTruthy();
+  });
+});
+
+describe('follow-up requests reference closed requests', () => {
+  it('links a new request to a rejected one and refuses open ones', async () => {
+    const priya = await login('priya');
+    const list = (await priya.get(`${P1}/requests`)).body.requests;
+    const cr2 = list.find((r: any) => r.key === 'CR-002');
+    const cr5 = list.find((r: any) => r.key === 'CR-005');
+    const open = await priya.post(`${P1}/requests`, { requestedChange: 'x', reason: 'y', followsRequestId: cr5.id });
+    expect(open.status).toBe(400);
+    const ok = await priya.post(`${P1}/requests`, {
+      requestedChange: 'Import only quotes from the last 12 months.',
+      reason: 'Smaller migration than CR-002.',
+      followsRequestId: cr2.id,
+    });
+    expect(ok.status).toBe(201);
+    const d = (await priya.get(`${P1}/requests/${ok.body.key}`)).body;
+    expect(d.followsRequest).toMatchObject({ key: 'CR-002', status: 'rejected' });
+    expect((await priya.get(`${P1}/requests/CR-002`)).body.followUps.map((f: any) => f.key)).toEqual([ok.body.key]);
+  });
+});

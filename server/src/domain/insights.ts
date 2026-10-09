@@ -167,6 +167,9 @@ export async function dashboard(project: ProjectContext) {
 /* FR12 — detailed scope change request report                          */
 /* ------------------------------------------------------------------ */
 
+const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const fmtDay = (d: string | null) => (d ? DAY.format(new Date(`${d}T00:00:00Z`)) : 'not set');
+
 const dayStart = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const dayEnd = (d: string) => new Date(`${d}T23:59:59.999Z`);
 
@@ -236,8 +239,11 @@ export async function scopeChangeReport(project: ProjectContext, user: SessionUs
   const items = await query(
     db,
     `SELECT i.assessment_id AS "assessmentId", i.kind, i.requirement_id AS "requirementId", i.proposed_description AS "proposedDescription",
-            i.change_summary AS "changeSummary", bv.major AS "baseMajor", bv.minor AS "baseMinor", bv.description AS "baseDescription"
+            i.change_summary AS "changeSummary", bv.major AS "baseMajor", bv.minor AS "baseMinor", bv.description AS "baseDescription",
+            i.proposed_name AS "proposedName", i.base_due_date AS "baseDueDate", i.proposed_due_date AS "proposedDueDate",
+            d.seq AS "deliverableSeq", d.name AS "deliverableName"
        FROM assessment_items i LEFT JOIN requirement_versions bv ON bv.id = i.base_version_id
+       LEFT JOIN deliverables d ON d.id = i.deliverable_id
       WHERE i.assessment_id = ANY($1::bigint[]) ORDER BY i.position`,
     [assessments.map((a) => a.id)],
   );
@@ -348,7 +354,14 @@ export async function scopeChangeReport(project: ProjectContext, user: SessionUs
       decision: latest
         ? {
             outcome: latest.outcome,
-            label: latest.outcome === 'accept' ? 'Accept Proposed Change' : latest.outcome === 'reject' ? 'Reject' : 'Request Clarification',
+            label:
+              latest.outcome === 'accept'
+                ? cycleAsOf === 'invalidated' || cycleAsOf === 'stale'
+                  ? 'Accept Proposed Change (superseded; returned to review)'
+                  : 'Accept Proposed Change'
+                : latest.outcome === 'reject'
+                  ? 'Reject'
+                  : 'Request Clarification',
             reason: latest.reason,
             decidedAt: latest.decidedAt,
             decidedBy: latest.decidedBy,
@@ -369,14 +382,23 @@ export async function scopeChangeReport(project: ProjectContext, user: SessionUs
         : null,
       proposal: proposalItems
         .filter((i) => i.kind !== 'reference_requirement')
-        .map((i) => ({
-          kind: i.kind,
-          requirementKey: i.requirementId && reqAsOf.get(i.requirementId) ? formatKey('requirement', reqAsOf.get(i.requirementId).seq) : null,
-          before: i.baseDescription ?? null,
-          beforeVersion: i.baseMajor != null ? versionLabel(i.baseMajor, i.baseMinor) : null,
-          proposed: i.proposedDescription ?? null,
-          changeSummary: i.changeSummary,
-        })),
+        .map((i) => {
+          const reqKey = i.requirementId && reqAsOf.get(i.requirementId) ? formatKey('requirement', reqAsOf.get(i.requirementId).seq) : null;
+          const ver = i.baseMajor != null ? versionLabel(i.baseMajor, i.baseMinor) : null;
+          const dKey = i.deliverableSeq ? `${formatKey('deliverable', i.deliverableSeq)} ${i.deliverableName}` : null;
+          // Human-readable before/after for every kind of proposed item.
+          const [before, proposed] =
+            i.kind === 'modify_requirement'
+              ? [`${reqKey} ${ver}: ${i.baseDescription}`, `${reqKey}: ${i.proposedDescription}`]
+              : i.kind === 'retire_requirement'
+                ? [`${reqKey} ${ver}: ${i.baseDescription}`, `${reqKey}: retired`]
+                : i.kind === 'add_requirement'
+                  ? ['No existing requirement', `New requirement: ${i.proposedDescription}`]
+                  : i.kind === 'change_deliverable_date'
+                    ? [`${dKey} due ${fmtDay(i.baseDueDate)}`, `${dKey} due ${fmtDay(i.proposedDueDate)}`]
+                    : ['No existing deliverable', `New deliverable: ${i.proposedName}, due ${fmtDay(i.proposedDueDate)}`];
+          return { kind: i.kind, requirementKey: reqKey, before, proposed, changeSummary: i.changeSummary };
+        }),
       scopeChange: sc
         ? { key: formatKey('scopeChange', sc.seq), effectiveAt: sc.effectiveAt, versions: (sc.versions ?? []).map((v: any) => ({ ...v, requirementKey: formatKey('requirement', v.requirementSeq) })) }
         : null,
