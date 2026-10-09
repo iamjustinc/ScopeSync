@@ -19,6 +19,8 @@ export function SubmitRequestPage() {
   const toast = useToast();
   const projects = useApi<{ projects: any[] }>('/projects');
   const lookups = useApi<any>(`${ctx.api}/lookups`);
+  const closed = useApi<any>(`${ctx.api}/requests`);
+  const [followsRequestId, setFollows] = useState('');
   const m = useMutation();
   const [f, setF] = useState({ title: '', requestedChange: '', reason: '', onBehalfOf: '', isNewScope: false });
   const [reqIds, setReqIds] = useState<number[]>([]);
@@ -40,6 +42,7 @@ export function SubmitRequestPage() {
         onBehalfOf: f.onBehalfOf ? Number(f.onBehalfOf) : null,
         requirementIds: f.isNewScope ? [] : reqIds,
         isNewScope: f.isNewScope,
+        followsRequestId: followsRequestId ? Number(followsRequestId) : null,
       });
     });
     if (ok) {
@@ -86,6 +89,16 @@ export function SubmitRequestPage() {
           </Field>
           <Field label="Reason for the change" required hint="What problem does this solve, and for whom?" error={m.fieldError('reason')}>
             {(p) => <textarea {...p} rows={3} value={f.reason} onChange={set('reason')} />}
+          </Field>
+          <Field label="Follow-up to a closed request (optional)" hint="Approved and rejected requests are closed. To correct or revisit one, submit a new request that references it." error={m.fieldError('followsRequestId')}>
+            {(p) => (
+              <select {...p} value={followsRequestId} onChange={(e) => setFollows(e.target.value)}>
+                <option value="">Not a follow-up</option>
+                {(closed.data?.requests ?? [])
+                  .filter((r: any) => r.status === 'approved' || r.status === 'rejected')
+                  .map((r: any) => <option key={r.id} value={r.id}>{r.key} {r.title} ({r.status})</option>)}
+              </select>
+            )}
           </Field>
           <fieldset className="field">
             <legend>Related approved requirements (optional)</legend>

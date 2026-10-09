@@ -1,10 +1,14 @@
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPool, closePool } from './pool.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const migrationsDir = path.resolve(here, 'migrations');
+// SQL files live next to the TypeScript sources; the compiled server reads them from there too.
+const migrationsDir = existsSync(path.resolve(here, 'migrations'))
+  ? path.resolve(here, 'migrations')
+  : path.resolve(process.cwd(), 'server/src/db/migrations');
 
 export async function migrate(): Promise<string[]> {
   const pool = getPool();

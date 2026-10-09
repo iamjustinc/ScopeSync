@@ -17,27 +17,43 @@ sessions · React 19 + Vite · Vitest/Supertest · Playwright. See [docs/PLAN.md
 
 ## Prerequisites
 
-- Node.js 20+ (22 recommended)
-- PostgreSQL 14+ with a role that can create databases
+- **Node.js 22.9 or newer** (22 LTS recommended), with npm — https://nodejs.org
+- **PostgreSQL 14+** running locally:
+  - macOS: [Postgres.app](https://postgresapp.com) or `brew install postgresql@16 && brew services start postgresql@16`
+  - Windows: the EDB installer from postgresql.org (remember the `postgres` password; add its `bin` folder to PATH for `psql`)
+- Git, or GitHub Desktop
 
-## Setup
+## Setup (first time)
+
+Run these from the project folder.
 
 ```bash
+# 1. Install dependencies
 npm install
-cp .env.example .env            # then edit DATABASE_URL / SESSION_SECRET if needed
 
-# Create databases (example for a local Postgres)
-createuser --createdb --pwprompt scopesync      # password used in .env (default: scopesync_dev)
-createdb -O scopesync scopesync                 # app
-createdb -O scopesync scopesync_test            # API tests (wiped on every test)
-createdb -O scopesync scopesync_e2e             # browser tests (wiped on every run)
+# 2. Create the database role and databases (safe to re-run; never drops anything)
+psql -d postgres -f scripts/setup-db.sql              # macOS (Homebrew / Postgres.app)
+psql -U postgres -d postgres -f scripts/setup-db.sql  # Windows / Linux
 
-npm run db:reset                 # drop, migrate and load the fictional demo dataset
-npm run dev                      # API on :3001, web on http://localhost:5173
+# 3. Configure the environment
+cp .env.example .env              # Windows PowerShell: Copy-Item .env.example .env
+#    Defaults work with step 2. For anything shared, set SESSION_SECRET to a long random value.
+
+# 4. Create tables and load the fictional demo data
+npm run db:migrate
+npm run db:seed
+
+# 5. Start
+npm run dev                       # open http://localhost:5173
 ```
 
-Production-style run: `npm run build && npm start` (serves API and built UI on `PORT`; migrations
-run on start). Do not load demo data in production: `db:seed` refuses when `NODE_ENV=production`.
+To use the production build instead of dev mode: `npm run build` then `npm start`, and open
+http://localhost:3001. That serves the API and the built UI on `PORT`, and applies migrations on
+start. Keep `NODE_ENV` unset for local http use; `NODE_ENV=production` requires https, because
+the session cookie is then marked Secure.
+
+**Before a demo or rehearsal:** run `npm run db:reset` to restore the original demo data. It
+drops and rebuilds only the database in `DATABASE_URL`.
 
 | Script | Purpose |
 |---|---|
@@ -47,7 +63,7 @@ run on start). Do not load demo data in production: `db:seed` refuses when `NODE
 | `npm run db:reset` | Drop everything, migrate, reload demo data |
 | `npm run typecheck` | Type-check server and client |
 | `npm test` | API integration tests (uses `TEST_DATABASE_URL`) |
-| `npm run test:e2e` | Browser tests on the production build (uses `scopesync_e2e`, or `E2E_DATABASE_URL`) |
+| `npm run test:e2e` | Browser tests on the production build, port 3101 (uses `scopesync_e2e` or `E2E_DATABASE_URL`). On your own computer run `npx playwright install chromium` once first. Saves report PDFs to `test-results/pdf/`. |
 
 ## Demo accounts (fictional)
 
@@ -82,6 +98,10 @@ One consistent fictional timeline (UTC), built through the same domain code the 
 
 Request numbers are sequential (the app never skips numbers). The mockups' CR-009 and CR-011…CR-015
 correspond to CR-001…CR-006 above, in the same order.
+
+### Presentation walkthrough
+
+See [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) for a click-by-click script, which is verified by `e2e/walkthrough.spec.ts`.
 
 ### Try the two-approver story
 

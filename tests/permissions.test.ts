@@ -177,3 +177,24 @@ describe('internal notes are never sent to clients', () => {
     expect((await priya.get(`${P1}/risks`)).status).toBe(403);
   });
 });
+
+describe('project details and membership (UC1)', () => {
+  it('manager edits project details and adds a member; others cannot', async () => {
+    const maya = await login('maya');
+    const r = await maya.patch(P1, { phase: 'User acceptance testing', goLiveDate: '2026-12-18' });
+    expect(r.status).toBe(200);
+    const p = (await maya.get(P1)).body.project;
+    expect(p).toMatchObject({ phase: 'User acceptance testing', goLiveDate: '2026-12-18', name: 'Acme CRM Implementation' });
+    expect((await maya.patch(P1, { goLiveDate: '2026-13-45' })).status).toBe(400);
+    expect((await (await login('daniel')).patch(P1, { phase: 'x' })).status).toBe(403);
+
+    const jonasId = await id('users', `email LIKE 'jonas%'`);
+    expect((await maya.post(`${P1}/members`, { userId: jonasId, role: 'client' })).status).toBe(400);
+    expect((await maya.post(`${P1}/members`, { userId: jonasId, role: 'specialist' })).status).toBe(201);
+    expect((await maya.post(`${P1}/members`, { userId: jonasId, role: 'specialist' })).status).toBe(409);
+    const jonas = await login('jonas');
+    expect((await jonas.get(P1)).body.role).toBe('specialist');
+    expect((await maya.del(`${P1}/members/${jonasId}`)).status).toBe(200);
+    expect((await jonas.get(P1)).status).toBe(404);
+  });
+});

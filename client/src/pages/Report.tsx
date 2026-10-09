@@ -54,17 +54,9 @@ export function ReportPage() {
 function ReportDoc({ r }: { r: any }) {
   const h = r.header;
   const period = `${fmtDate(h.period.from)} – ${fmtDate(h.period.to)}`;
-  const runningHeader = (
-    <div className="report-running">
-      <strong>ScopeSync — Detailed Scope Change Request Report</strong>
-      <span>
-        Project: {h.project} · Project ID: {h.projectCode} · Reporting period: {period} · Status as of: {fmtDate(h.statusAsOf)}
-      </span>
-    </div>
-  );
   return (
     <article className="report">
-      <style>{`@page { @bottom-center { content: "ScopeSync — Detailed Scope Change Request Report · ${h.projectCode}"; } }`}</style>
+      <style>{pageMargins(h, period)}</style>
       <header className="report-header">
         <div className="spread">
           <div>
@@ -130,13 +122,11 @@ function ReportDoc({ r }: { r: any }) {
       </section>
 
       <section className="page-break">
-        {runningHeader}
         <h2>Request details: changes accepted by the project manager ({r.accepted.length})</h2>
         {r.accepted.length ? r.accepted.map((x: any) => <RequestBlock key={x.key} x={x} accepted />) : <p className="muted">None in this period.</p>}
       </section>
 
       <section className="page-break">
-        {runningHeader}
         <h2>Request details: requests with no accepted change ({r.notAccepted.length})</h2>
         {r.notAccepted.length ? r.notAccepted.map((x: any) => <RequestBlock key={x.key} x={x} />) : <p className="muted">None in this period.</p>}
       </section>
@@ -145,6 +135,17 @@ function ReportDoc({ r }: { r: any }) {
       </footer>
     </article>
   );
+}
+
+/** Running header and footer printed in the page margins of every page (CSS @page margin boxes). */
+function pageMargins(h: any, period: string) {
+  const q = (t: string) => JSON.stringify(t); // CSS string literal
+  return `@page {
+    @top-left { content: ${q('ScopeSync — Detailed Scope Change Request Report')}; }
+    @top-right { content: ${q(`${h.project} · ${h.projectCode} · Period ${period} · Status as of ${fmtDate(h.statusAsOf)}`)}; }
+    @bottom-left { content: ${q(`${h.projectCode} · Pending proposals are excluded from approved scope. Estimated timeline impacts are not automatically cumulative.`)}; }
+  }
+  @page :first { @top-left { content: none; } @top-right { content: none; } }`;
 }
 
 function RequestBlock({ x, accepted }: { x: any; accepted?: boolean }) {
@@ -176,9 +177,9 @@ function RequestBlock({ x, accepted }: { x: any; accepted?: boolean }) {
           {accepted && x.proposal.length > 0 && (
             <>
               <h4>Original scope</h4>
-              {x.proposal.map((p: any, i: number) => <p key={i}>{p.before ? `${p.requirementKey} ${p.beforeVersion}: ${p.before}` : p.changeSummary}</p>)}
+              {x.proposal.map((p: any, i: number) => <p key={i}>{p.before}</p>)}
               <h4>Proposed change</h4>
-              {x.proposal.map((p: any, i: number) => <p key={i}>{p.proposed ?? p.changeSummary}</p>)}
+              {x.proposal.map((p: any, i: number) => <p key={i}>{p.proposed}</p>)}
             </>
           )}
         </div>

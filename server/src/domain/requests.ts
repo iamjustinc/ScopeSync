@@ -38,6 +38,7 @@ export interface RequestRow {
   submitted_at: Date;
   status: RequestStatus;
   status_reason: string | null;
+  follows_request_id: number | null;
 }
 
 export async function loadRequest(db: Db, projectId: number, key: string, forUpdate = false): Promise<RequestRow> {
@@ -94,6 +95,7 @@ export interface SubmitInput {
   onBehalfOf: number | null;
   requirementIds: number[];
   isNewScope: boolean;
+  followsRequestId?: number | null;
 }
 
 export async function submitRequest(actor: SessionUser, project: ProjectContext, input: SubmitInput) {
@@ -122,14 +124,25 @@ export async function submitRequest(actor: SessionUser, project: ProjectContext,
           requirementIds: 'Unknown requirement.',
         });
     }
+    if (input.followsRequestId) {
+      const prior = await one<{ status: RequestStatus }>(
+        db,
+        'SELECT status FROM client_requests WHERE id = $1 AND project_id = $2',
+        [input.followsRequestId, project.id],
+      );
+      if (!prior || (prior.status !== 'approved' && prior.status !== 'rejected'))
+        throw badRequest('A follow-up must reference a closed (approved or rejected) request in this project.', {
+          followsRequestId: 'Choose a closed request in this project.',
+        });
+    }
     const seq = await nextSeq(db, 'client_requests', project.id);
     const at = now();
     const title = input.title || deriveTitle(input.requestedChange);
     const row = (await one<RequestRow>(
       db,
-      `INSERT INTO client_requests (project_id, seq, title, requested_change, reason, is_new_scope, submitted_by, on_behalf_of, submitted_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9) RETURNING *`,
-      [project.id, seq, title, input.requestedChange, input.reason, input.isNewScope, actor.id, onBehalfOf, at],
+      `INSERT INTO client_requests (project_id, seq, title, requested_change, reason, is_new_scope, submitted_by, on_behalf_of, submitted_at, updated_at, follows_request_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) RETURNING *`,
+      [project.id, seq, title, input.requestedChange, input.reason, input.isNewScope, actor.id, onBehalfOf, at, input.followsRequestId ?? null],
     ))!;
     for (const rid of reqIds)
       await db.query('INSERT INTO request_requirement_links (request_id, requirement_id) VALUES ($1,$2)', [row.id, rid]);
@@ -389,6 +402,11 @@ export async function getRequestDetail(project: ProjectContext, user: SessionUse
       )
     : [];
 
+  const follows = r.follows_request_id
+    ? await one(db, 'SELECT seq, title, status FROM client_requests WHERE id = $1', [r.follows_request_id])
+    : null;
+  const followUps = await query(db, 'SELECT seq, title, status FROM client_requests WHERE follows_request_id = $1 ORDER BY seq', [r.id]);
+
   const myApproval = openCycle?.approvals.find((a: any) => a.approverId === user.id) ?? null;
   const managers = await query<{ name: string }>(
     db,
@@ -403,6 +421,8 @@ export async function getRequestDetail(project: ProjectContext, user: SessionUse
     requestedChange: r.requested_change,
     reason: r.reason,
     isNewScope: r.is_new_scope,
+    followsRequest: follows ? { key: requestKey(follows), title: follows.title, status: follows.status } : null,
+    followUps: followUps.map((f) => ({ key: requestKey(f), title: f.title, status: f.status })),
     status: r.status,
     statusReason: r.status_reason,
     submittedAt: r.submitted_at,

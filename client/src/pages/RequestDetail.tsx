@@ -61,6 +61,8 @@ function RequestView({ d, reload }: { d: any; reload: () => Promise<void> }) {
               {d.onBehalfOf && (<><dt>On behalf of</dt><dd>{d.onBehalfOf.name}, {d.onBehalfOf.org}</dd></>)}
               <dt>Submitted on</dt><dd>{fmtDateTime(d.submittedAt)}</dd>
               {d.isNewScope && (<><dt>Classification</dt><dd>New scope (no existing requirement)</dd></>)}
+              {d.followsRequest && (<><dt>Follow-up to</dt><dd><Link to={`${ctx.base}/requests/${d.followsRequest.key}`}>{d.followsRequest.key}</Link> {d.followsRequest.title} ({d.followsRequest.status})</dd></>)}
+              {d.followUps.length > 0 && (<><dt>Follow-up requests</dt><dd>{d.followUps.map((f: any) => <div key={f.key}><Link to={`${ctx.base}/requests/${f.key}`}>{f.key}</Link> {f.title}</div>)}</dd></>)}
             </dl>
           </Card>
           <RelatedRequirements d={d} />

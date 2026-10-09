@@ -1,18 +1,20 @@
 # Progress
 
-- [x] Phase 1 — schema, migrations, sessions, memberships, permission matrix, audit log
-- [x] Phase 2 — baseline draft/record, requirements list/detail, version history
-- [x] Phase 3 — request submit/list/detail, clarification, specialist input, assessments
-- [x] Phase 4 — decisions, multi-approver cycles, atomic/idempotent/stale-safe application
-- [x] Phase 5 — issues, tasks, risks, dashboard, activity, report (as-of reconstruction, print)
-- [x] Coherent seed dataset built through domain functions
-- [x] API integration tests — 42 passing (`npm test`)
-- [x] Client UI for all 13 mockup screens + Assigned Work tab, Team, Activity
-- [x] Browser E2E — 3 passing (`npm run test:e2e`): two-approver story with four separate logins, issue/blocker, isolation
-- [x] Setup documentation (README)
+## Milestone 1 — working application (merged as PR #1)
+- [x] Schema, auth, permissions, workflow domain, seed
+- [x] UI for all 13 mockup screens + Assigned Work, Team, Activity
+- [x] API and browser tests
 
-## Open / not done
+## Milestone 2 — verified local app for the presentation
+- [x] Coverage review: implemented vs verified ([COVERAGE.md](COVERAGE.md)); gaps fixed:
+      follow-up requests, future as-of rejected, superseded-acceptance wording, decision approver
+      preselection, UC1 edit/member tests, UI tests for workspace creation and baseline recording
+- [x] Report printed to PDF through Chromium and inspected page by page; print layout fixed
+      (no mobile layout on paper, repeating header/footer, Page X of Y, no split blocks)
+- [x] Report totals reconciled against `request_status_history` for several as-of dates
+- [x] Clean-checkout setup verified on disposable databases (install, env, migrate, seed, build,
+      start, dev, typecheck, API tests, browser tests); existing databases untouched
+- [x] Presentation walkthrough ([WALKTHROUGH.md](WALKTHROUGH.md)) automated in `e2e/walkthrough.spec.ts`
 
-- Hosting/deployment target and live push updates (PRD: open).
-- User administration UI (accounts come from seed/SQL).
-- Visual print check of the report was done in screenshots only; printing to an actual PDF has not been reviewed page by page.
+## Next
+- [ ] Hosting (next milestone)
