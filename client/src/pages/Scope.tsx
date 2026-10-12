@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { post, put } from '../api';
 import { useApi, useMutation } from '../hooks';
 import { useBreadcrumbs, useProject } from '../layout';
-import { Card, Empty, Field, FormError, fmtDate, Gate, PageHeader, Pill, useDocumentTitle, useToast } from '../ui';
+import { Card, Empty, Field, FormError, fmtDate, Gate, PageHeader, Pill, useDocumentTitle, useToast, Icon } from '../ui';
 
 interface DraftReq { title: string; description: string; ownerId: number | null }
 interface DraftDel { name: string; ownerId: number | null; dueDate: string }
@@ -208,7 +208,7 @@ function BaselineEditor({ draft: initial, onRecorded }: { draft: Draft | null; o
                   </select>
                   {fe(`requirements.${i}.ownerId`) && <p className="field-error">{fe(`requirements.${i}.ownerId`)}</p>}
                 </td>
-                <td><button className="btn btn-small btn-icon" aria-label={`Remove requirement ${i + 1}`} onClick={() => update((d) => ({ ...d, requirements: d.requirements.filter((_, j) => j !== i) }))}>×</button></td>
+                <td><button className="btn btn-small btn-icon" aria-label={`Remove requirement ${i + 1}`} onClick={() => update((d) => ({ ...d, requirements: d.requirements.filter((_, j) => j !== i) }))}><Icon name="x" /></button></td>
               </tr>
             ))}
           </tbody>
@@ -236,7 +236,7 @@ function BaselineEditor({ draft: initial, onRecorded }: { draft: Draft | null; o
                   <input type="date" aria-label={`Deliverable ${i + 1} due date`} value={x.dueDate ?? ''} onChange={(e) => setDel(i, 'dueDate', e.target.value)} />
                   {fe(`deliverables.${i}.dueDate`) && <p className="field-error">{fe(`deliverables.${i}.dueDate`)}</p>}
                 </td>
-                <td><button className="btn btn-small btn-icon" aria-label={`Remove deliverable ${i + 1}`} onClick={() => update((d) => ({ ...d, deliverables: d.deliverables.filter((_, j) => j !== i) }))}>×</button></td>
+                <td><button className="btn btn-small btn-icon" aria-label={`Remove deliverable ${i + 1}`} onClick={() => update((d) => ({ ...d, deliverables: d.deliverables.filter((_, j) => j !== i) }))}><Icon name="x" /></button></td>
               </tr>
             ))}
             {!draft.deliverables.length && <tr><td colSpan={5} className="muted">No deliverables yet.</td></tr>}

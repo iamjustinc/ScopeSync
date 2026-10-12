@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
-import { Field, ROLE_LABEL, useDocumentTitle } from '../ui';
+import { focusFirstError } from '../hooks';
+import { BrandMark, Field, ROLE_LABEL, useDocumentTitle } from '../ui';
 
 interface DemoAccount {
   email: string;
@@ -39,6 +40,7 @@ export function LoginPage() {
       navigate(loc.state?.from ?? '/projects', { replace: true });
     } catch (err) {
       setError(err as ApiError);
+      focusFirstError();
     } finally {
       setPending(false);
     }
@@ -48,22 +50,16 @@ export function LoginPage() {
     <div className="login">
       <div className="login-intro">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true" /> ScopeSync
+          <BrandMark /> ScopeSync
         </div>
-        <h1>
-          Keep every project
-          <br />
-          change agreed
-          <br />
-          and on record.
-        </h1>
+        <h1>Keep every project change agreed and on record.</h1>
         <p>ScopeSync keeps the approved scope, client requests, impact assessments, decisions, and approvals for each implementation project in one place.</p>
-        <ul>
+        <ol>
           <li>Record approved requirements and deliverables</li>
           <li>Review client requests and their scope and timeline impact</li>
           <li>Collect client approvals before scope changes</li>
           <li>Track requirement versions, issues, and work progress</li>
-        </ul>
+        </ol>
       </div>
       <div className="login-form">
         <form onSubmit={signIn} noValidate>
@@ -113,7 +109,7 @@ export function LoginPage() {
                           <span>
                             {a.title}, {a.org}
                           </span>
-                          <span className="muted small">{(a.roles ?? '').split(',').filter(Boolean).map((r) => ROLE_LABEL[r]).join(' · ') || 'No projects'}</span>
+                          <span className="role small">{[...new Set((a.roles ?? '').split(',').filter(Boolean))].map((r) => ROLE_LABEL[r]).join(', ') || 'No projects'}</span>
                         </button>
                       </li>
                     ))}

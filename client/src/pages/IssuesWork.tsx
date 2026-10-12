@@ -43,7 +43,7 @@ function IssuesTab() {
   return (
     <>
       {flagging && <FlagIssueForm onDone={() => setFlagging(false)} />}
-      <div className="grid-2 grid-wide-right">
+      <div className="grid-2 grid-issues">
         <Card
           title={`Requirement issues (${list.data?.issues.length ?? 0})`}
           actions={ctx.permissions.flagIssue && <button className="btn btn-small" onClick={() => setFlagging((f) => !f)}>Flag Issue</button>}
@@ -198,7 +198,7 @@ function WorkTab() {
       <Gate state={list}>
         {(d) =>
           d.tasks.length ? (
-            <table className="table">
+            <table className="table table-wide">
               <thead><tr><th>Task</th><th>Requirement</th><th>Assignee</th><th>Due</th><th>Status</th><th>Blocker / progress</th><th>Last update</th><th /></tr></thead>
               <tbody>
                 {d.tasks.map((t) => {

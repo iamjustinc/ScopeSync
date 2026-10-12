@@ -54,7 +54,7 @@ export function SubmitRequestPage() {
     <>
       <PageHeader title="Submit Client Request" subtitle="Ask for a change to the approved scope. The project manager will assess the impact before any decision is made." />
       {isManager && <div className="banner banner-info">You are submitting this request for the client. It will be recorded under your name.</div>}
-      <Card title="New request" actions={<button type="button" className="link-btn" onClick={() => setF((x) => ({ ...x, ...SAMPLE }))}>Fill with sample text</button>}>
+      <Card className="narrow" title="New request" actions={<button type="button" className="link-btn" onClick={() => setF((x) => ({ ...x, ...SAMPLE }))}>Fill with sample text</button>}>
         <form onSubmit={submit} noValidate>
           <FormError error={m.error} />
           <Field label="Project" required>

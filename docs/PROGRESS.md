@@ -8,11 +8,11 @@
 - [x] Coherent seed dataset built through domain functions
 - [x] API integration tests — 42 passing (`npm test`)
 - [x] Client UI for all 13 mockup screens + Assigned Work tab, Team, Activity
-- [x] Browser E2E — 3 passing (`npm run test:e2e`): two-approver story with four separate logins, issue/blocker, isolation
+- [x] Browser E2E — 4 passing (`npm run test:e2e`): two-approver story with four separate logins, issue/blocker, isolation, keyboard access
 - [x] Setup documentation (README)
 
 ## Open / not done
 
 - Hosting/deployment target and live push updates (PRD: open).
 - User administration UI (accounts come from seed/SQL).
-- Visual print check of the report was done in screenshots only; printing to an actual PDF has not been reviewed page by page.
+- Report printed to PDF and reviewed page by page in Chromium only (see docs/COVERAGE.md).

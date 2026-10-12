@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { patch, post } from '../api';
 import { useApi, useMutation } from '../hooks';
 import { useBreadcrumbs, useProject } from '../layout';
-import { Card, Empty, Field, FormError, fmtDate, Gate, PageHeader, Pill, useDocumentTitle, useToast } from '../ui';
+import { Card, Field, FormError, fmtDate, Gate, PageHeader, Pill, Section, useDocumentTitle, useToast } from '../ui';
 
 export function DashboardPage() {
   const ctx = useProject();
@@ -20,149 +20,170 @@ export function DashboardPage() {
       {(d) => {
         const p = d.project;
         const b = ctx.base;
+        const m = d.metrics;
+        const w = d.work;
+        const todo = w.total - w.done - w.inProgress - w.blocked;
+        const pct = (n: number) => `${(n / Math.max(w.total, 1)) * 100}%`;
         return (
           <>
             <PageHeader
+              eyebrow={`${p.code ?? ctx.project.code} · ${p.clientName}`}
               title={p.name}
               subtitle={p.description}
               status={<Pill status={p.status} />}
               actions={
-                ctx.permissions.manageProject && (
-                  <button className="btn btn-small" onClick={() => setEditing((e) => !e)} aria-expanded={editing}>
-                    {editing ? 'Close' : 'Edit details'}
-                  </button>
-                )
+                <>
+                  {ctx.permissions.manageProject && (
+                    <button className="btn" onClick={() => setEditing((e) => !e)} aria-expanded={editing}>
+                      {editing ? 'Close' : 'Edit details'}
+                    </button>
+                  )}
+                  <Link className="btn btn-primary" to={`${b}/requests`}>
+                    Review requests
+                  </Link>
+                </>
               }
             />
             {editing && <ProjectEditor p={p} onSaved={async () => { setEditing(false); await reload(); }} />}
-            <Card title="Project overview">
-              <dl className="overview">
-                <div><dt>Client</dt><dd>{p.clientName}</dd></div>
-                <div><dt>Manager</dt><dd>{p.managerName}</dd></div>
-                <div><dt>Started</dt><dd>{fmtDate(p.startDate)}</dd></div>
-                <div><dt>Go-live</dt><dd>{fmtDate(p.goLiveDate)}</dd></div>
-                <div><dt>Phase</dt><dd>{p.phase ?? '—'}</dd></div>
-                <div><dt>Next milestone</dt><dd>{p.nextMilestone ? `${p.nextMilestone}, ${fmtDate(p.nextMilestoneDate)}` : '—'}</dd></div>
-                <div className="work">
-                  <dt>Work completed</dt>
-                  {d.work.percent === null ? (
-                    <dd className="muted">No work recorded</dd>
-                  ) : (
-                    <dd>
-                      <strong>{d.work.percent}%</strong>
-                      <div className="progress" role="progressbar" aria-valuenow={d.work.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Work completed">
-                        <span style={{ width: `${d.work.percent}%` }} />
-                      </div>
-                      <small className="muted">
-                        {d.work.done} of {d.work.total} tasks done · {d.work.inProgress} in progress · {d.work.blocked} blocked
-                      </small>
-                    </dd>
-                  )}
-                </div>
-              </dl>
-            </Card>
 
-            <div className="metrics">
-              <Metric n={d.metrics.approvedRequirements} label="Approved requirements" to={`${b}/requirements`} link="View requirements" />
-              <Metric
-                n={d.metrics.pendingRequests}
-                label="Pending requests"
-                to={`${b}/requests`}
-                link="Review requests"
-                title="Requests that are Pending, Clarification Requested, or Awaiting Client Approval. None of these are part of approved scope."
-              />
-              <Metric n={d.metrics.approvedChanges} label="Approved changes" to={`${b}/scope`} link="View approved scope" title="Changes applied to approved scope after every required client approval." />
-              {d.metrics.unresolvedRisks !== null ? (
-                <Metric n={d.metrics.unresolvedRisks} label="Unresolved risks" to="#risks" link="See risks below" />
-              ) : (
-                <Metric n={d.metrics.openIssues} label="Open requirement issues" to={`${b}/issues`} link="View issues" />
-              )}
-            </div>
+            <dl className="facts" aria-label="Project facts">
+              <div><dt>Project manager</dt><dd>{p.managerName ?? 'Unassigned'}</dd></div>
+              <div><dt>Phase</dt><dd>{p.phase ?? 'Not set'}</dd></div>
+              <div><dt>Started</dt><dd>{fmtDate(p.startDate)}</dd></div>
+              <div><dt>Go-live</dt><dd>{fmtDate(p.goLiveDate)}</dd></div>
+              <div>
+                <dt>Next milestone</dt>
+                <dd>{p.nextMilestone ? <>{p.nextMilestone} <small>{fmtDate(p.nextMilestoneDate)}</small></> : 'Not set'}</dd>
+              </div>
+              <div>
+                <dt>Approved baseline</dt>
+                <dd>{d.scopeSummary ? <>v1.0 <small>recorded {fmtDate(d.scopeSummary.approvedOn)}</small></> : <Link to={`${b}/scope`}>Not recorded</Link>}</dd>
+              </div>
+            </dl>
 
-            <div className="grid-3">
+            <div className="grid-main-side">
               <div className="stack">
-                <Card title="Approved scope summary" actions={<Link to={`${b}/scope`}>View approved scope</Link>}>
-                  {d.scopeSummary ? (
-                    <dl className="kv">
-                      <dt>Initial scope</dt>
-                      <dd>
-                        Baseline v1.0, approved {fmtDate(d.scopeSummary.approvedOn)}
-                      </dd>
-                      <dt>Requirements</dt>
-                      <dd>{d.scopeSummary.requirements} approved</dd>
-                      <dt>Deliverables</dt>
-                      <dd>{d.scopeSummary.deliverables} approved</dd>
-                      <dt>Last change</dt>
-                      <dd>
-                        {d.scopeSummary.lastChange ? (
-                          <>
-                            <Link to={`${b}/requests/${d.scopeSummary.lastChange.requestKey}`}>{d.scopeSummary.lastChange.requestKey}</Link>, {fmtDate(d.scopeSummary.lastChange.effectiveAt)}
-                          </>
-                        ) : (
-                          'None since baseline'
-                        )}
-                      </dd>
-                    </dl>
+                <Section title="Requests needing action" count={d.pendingRequests.length} note="None of these are part of approved scope" actions={<Link to={`${b}/requests`}>All requests</Link>}>
+                  {d.pendingRequests.length ? (
+                    <ul className="list attention">
+                      {d.pendingRequests.map((r: any) => (
+                        <li key={r.key}>
+                          <Link className="key-link" to={`${b}/requests/${r.key}`}>{r.key}</Link>
+                          <span className="what">{r.title}</span>
+                          <Pill status={r.status} />
+                          <span className="next">
+                            Next: <b>{r.nextStep}</b> · Responsible: <b>{r.responsible}</b> · Submitted {fmtDate(r.submittedAt)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   ) : (
-                    <Empty>The approved baseline has not been recorded yet.</Empty>
+                    <p className="muted">No open requests. New client requests appear here until they are approved or rejected.</p>
                   )}
-                </Card>
-                <Card title="Approved changes">
+                </Section>
+
+                {d.blockedTasks && d.blockedTasks.length > 0 && (
+                  <Section title="Blocked work" count={d.blockedTasks.length} actions={<Link to={`${b}/issues?tab=work`}>Assigned work</Link>}>
+                    <ul className="list attention">
+                      {d.blockedTasks.map((t: any) => (
+                        <li key={t.key}>
+                          <span className="key-link">{t.key}</span>
+                          <span className="what">{t.title}</span>
+                          <Pill status="blocked" />
+                          <span className="next">
+                            Blocker: <b>{t.blocker}</b> · Assigned to <b>{t.assigneeName}</b>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Section>
+                )}
+
+                {d.risks && <RisksSection risks={d.risks} canManage={ctx.permissions.manageRisks} onChange={reload} />}
+              </div>
+
+              <div className="stack">
+                <Section title="Scope position" actions={<Link to={`${b}/scope`}>Approved scope</Link>}>
+                  <dl className="ledger">
+                    <div>
+                      <dt><Link to={`${b}/requirements`}>Approved requirements</Link></dt>
+                      <dd>{m.approvedRequirements}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        Approved changes since baseline
+                        <small>Applied after every required client approval</small>
+                      </dt>
+                      <dd>{m.approvedChanges}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <Link to={`${b}/requests`}>Open requests</Link>
+                        <small>Pending, clarification requested, or awaiting client approval</small>
+                      </dt>
+                      <dd>{m.pendingRequests}</dd>
+                    </div>
+                    <div>
+                      <dt><Link to={`${b}/issues`}>Open requirement issues</Link></dt>
+                      <dd>{m.openIssues}</dd>
+                    </div>
+                    {m.unresolvedRisks !== null && (
+                      <div>
+                        <dt><a href="#risks">Unresolved risks</a></dt>
+                        <dd>{m.unresolvedRisks}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </Section>
+
+                <Section title="Work progress" actions={<Link to={`${b}/issues?tab=work`}>Assigned work</Link>}>
+                  {w.percent === null ? (
+                    <p className="muted">No work recorded.</p>
+                  ) : (
+                    <>
+                      <div className="spread">
+                        <span>
+                          <strong className="num">{w.done} of {w.total}</strong> tasks done
+                        </span>
+                        <span className="muted num">{w.percent}%</span>
+                      </div>
+                      <div className="workbar" role="img" aria-label={`${w.done} done, ${w.inProgress} in progress, ${w.blocked} blocked, ${todo} not started, of ${w.total} tasks`}>
+                        <span className="seg-done" style={{ width: pct(w.done) }} />
+                        <span className="seg-progress" style={{ width: pct(w.inProgress) }} />
+                        <span className="seg-blocked" style={{ width: pct(w.blocked) }} />
+                      </div>
+                      <ul className="workbar-legend">
+                        <li><i className="seg-done" />{w.done} done</li>
+                        <li><i className="seg-progress" />{w.inProgress} in progress</li>
+                        <li><i className="seg-blocked" />{w.blocked} blocked</li>
+                        <li><i className="seg-todo" />{todo} not started</li>
+                      </ul>
+                    </>
+                  )}
+                </Section>
+
+                <Section title="Approved changes">
                   {d.approvedChanges.length ? (
                     <ul className="list">
                       {d.approvedChanges.map((c: any) => (
                         <li key={c.key}>
-                          <Link to={`${b}/requests/${c.requestKey}`}>{c.requestKey}</Link> {c.title}
-                          <div className="small muted">
-                            {c.key} · {fmtDate(c.effectiveAt)} · {c.versionChanges ?? 'Deliverables only'}
+                          <Link className="key-link" to={`${b}/requests/${c.requestKey}`}>{c.requestKey}</Link> {c.title}
+                          <div className="small muted num">
+                            {c.key} · applied {fmtDate(c.effectiveAt)} · {c.versionChanges ?? 'Deliverables only'}
                           </div>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <Empty>No changes since the baseline.</Empty>
+                    <p className="muted">{d.scopeSummary ? 'No changes since the baseline.' : 'The approved baseline has not been recorded yet.'}</p>
                   )}
-                </Card>
-              </div>
-              <Card title="Pending requests" actions={<Link to={`${b}/requests`}>View all</Link>}>
-                {d.pendingRequests.length ? (
-                  <ul className="list">
-                    {d.pendingRequests.map((r: any) => (
-                      <li key={r.key}>
-                        <div className="spread">
-                          <Link to={`${b}/requests/${r.key}`}>{r.key}</Link>
-                          <Pill status={r.status} />
-                        </div>
-                        <div>{r.title}</div>
-                        <div className="small muted">Not part of approved scope</div>
-                        <div className="small">
-                          Next: {r.nextStep} · <span className="muted">Responsible:</span> {r.responsible}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <Empty>No open requests.</Empty>
-                )}
-              </Card>
-              <Card title="Recent activity" actions={<Link to={`${b}/activity`}>View all</Link>}>
-                <ActivityList events={d.activity} base={b} />
-              </Card>
-            </div>
+                </Section>
 
-            {d.risks && <RisksSection risks={d.risks} canManage={ctx.permissions.manageRisks} onChange={reload} />}
-            {d.blockedTasks && d.blockedTasks.length > 0 && (
-              <Card title="Blocked work" actions={<Link to={`${b}/issues?tab=work`}>Assigned work</Link>}>
-                <ul className="list">
-                  {d.blockedTasks.map((t: any) => (
-                    <li key={t.key}>
-                      <strong>{t.key}</strong> {t.title} <span className="muted">({t.assigneeName})</span>
-                      <div className="small">Blocker: {t.blocker}</div>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            )}
+                <Section title="Recent activity" actions={<Link to={`${b}/activity`}>All activity</Link>}>
+                  <ActivityList events={d.activity} base={b} />
+                </Section>
+              </div>
+            </div>
           </>
         );
       }}
@@ -170,21 +191,8 @@ export function DashboardPage() {
   );
 }
 
-function Metric({ n, label, to, link, title }: { n: number; label: string; to: string; link: string; title?: string }) {
-  return (
-    <div className="metric" title={title}>
-      <div className="metric-n">{n}</div>
-      <div className="metric-label">
-        {label}
-        {title && <span className="info" aria-label={title} tabIndex={0}> ⓘ</span>}
-      </div>
-      {to.startsWith('#') ? <a href={to}>{link}</a> : <Link to={to}>{link}</Link>}
-    </div>
-  );
-}
-
 export function ActivityList({ events, base }: { events: any[]; base: string }) {
-  if (!events.length) return <Empty>No activity yet.</Empty>;
+  if (!events.length) return <p className="muted">No activity yet.</p>;
   const href = (e: any) => {
     if (!e.entityKey) return null;
     if (e.entityType === 'request') return `${base}/requests/${e.entityKey}`;
@@ -200,13 +208,8 @@ export function ActivityList({ events, base }: { events: any[]; base: string }) 
         const to = href(e);
         return (
           <li key={e.id}>
-            <div className="small muted">{fmtDate(e.occurredAt)}</div>
-            <div>{e.summary}</div>
-            {to && (
-              <Link className="small" to={to}>
-                View details
-              </Link>
-            )}
+            <div>{to ? <Link to={to} style={{ color: 'inherit' }}>{e.summary}</Link> : e.summary}</div>
+            <div className="small muted num">{fmtDate(e.occurredAt)}</div>
           </li>
         );
       })}
@@ -271,9 +274,10 @@ function RisksSection({ risks, canManage, onChange }: { risks: any[]; canManage:
   const ctx = useProject();
   const [mode, setMode] = useState<null | 'new' | string>(null);
   return (
-    <div id="risks">
-      <Card
-        title={`Unresolved risks (${risks.length})`}
+    <Section
+        id="risks"
+        title="Unresolved risks"
+        count={risks.length}
         actions={
           canManage && (
             <button className="btn btn-small" onClick={() => setMode(mode === 'new' ? null : 'new')}>
@@ -284,6 +288,7 @@ function RisksSection({ risks, canManage, onChange }: { risks: any[]; canManage:
       >
         {mode === 'new' && <RiskForm onDone={async () => { setMode(null); await onChange(); }} />}
         {risks.length ? (
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Unresolved risks table">
           <table className="table">
             <thead>
               <tr>
@@ -320,11 +325,11 @@ function RisksSection({ risks, canManage, onChange }: { risks: any[]; canManage:
               ))}
             </tbody>
           </table>
+          </div>
         ) : (
-          <Empty>No unresolved risks.</Empty>
+          <p className="muted">No unresolved risks.</p>
         )}
-      </Card>
-    </div>
+    </Section>
   );
 }
 

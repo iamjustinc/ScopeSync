@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from './auth';
 import { useApi } from './hooks';
-import { Gate, initials } from './ui';
+import { BrandMark, Gate, Icon, initials, ProjectNameCtx, type IconName } from './ui';
 
 export interface ProjectInfo {
   project: {
@@ -85,6 +85,20 @@ export function Shell() {
   const [crumbs, setCrumbs] = useState<Array<[string, string?]>>([]);
   const projectState = useApi<ProjectInfo>(projectCode ? `/projects/${projectCode}` : null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  // Small screens: Escape closes the navigation drawer and returns focus to its toggle.
+  useEffect(() => {
+    if (!menuOpen) return;
+    document.querySelector<HTMLElement>('#sidebar nav a')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const ctx: ProjectCtxValue | null =
     projectCode && projectState.data && projectState.data.project.code === projectCode
@@ -95,15 +109,19 @@ export function Shell() {
     <Crumbs.Provider value={setCrumbs}>
       <ProjectCtx.Provider value={ctx}>
         <div className={`shell ${menuOpen ? 'menu-open' : ''}`}>
-          <aside className="sidebar" aria-label="Main navigation">
+          <a className="skip-link" href="#main">
+            Skip to main content
+          </a>
+          <aside className="sidebar" id="sidebar" aria-label="Main navigation">
             <Link to="/projects" className="brand">
-              <span className="brand-mark" aria-hidden="true" />
+              <BrandMark />
               ScopeSync
             </Link>
             <nav onClick={() => setMenuOpen(false)}>
               <div className="nav-label">Workspace</div>
               <NavLink to="/projects" end>
-                Projects
+                <Icon name="projects" />
+                <span>All projects</span>
               </NavLink>
               {ctx && <ProjectNav ctx={ctx} />}
             </nav>
@@ -113,8 +131,11 @@ export function Shell() {
                 <ul>
                   {ACCESS_SUMMARY[ctx.role].map(([ok, text]) => (
                     <li key={text} className={ok ? 'yes' : 'no'}>
-                      <span aria-hidden="true">{ok ? '✓' : '✕'}</span>
-                      <span className="sr-only">{ok ? 'Allowed:' : 'Not allowed:'}</span> {text}
+                      <Icon name={ok ? 'check' : 'x'} />
+                      <span>
+                        <span className="sr-only">{ok ? 'Allowed:' : 'Not allowed:'} </span>
+                        {text}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -123,8 +144,8 @@ export function Shell() {
           </aside>
           <div className="main">
             <header className="topbar">
-              <button className="btn btn-small menu-toggle" aria-label="Toggle navigation" onClick={() => setMenuOpen((o) => !o)}>
-                ☰
+              <button ref={toggleRef} className="btn btn-small btn-icon menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+                <Icon name="menu" />
               </button>
               <nav className="breadcrumbs" aria-label="Breadcrumb">
                 {crumbs.map(([label, to], i) => (
@@ -154,8 +175,10 @@ export function Shell() {
                 </button>
               </div>
             </header>
-            <main className="content" id="main">
-              {projectCode ? <Gate state={projectState}>{() => (ctx ? <Outlet /> : null)}</Gate> : <Outlet />}
+            <main className="content" id="main" tabIndex={-1}>
+              <ProjectNameCtx.Provider value={ctx?.project.name ?? null}>
+                {projectCode ? <Gate state={projectState}>{() => (ctx ? <Outlet /> : null)}</Gate> : <Outlet />}
+              </ProjectNameCtx.Provider>
             </main>
           </div>
         </div>
@@ -167,32 +190,40 @@ export function Shell() {
 function ProjectNav({ ctx }: { ctx: ProjectCtxValue }) {
   const b = ctx.base;
   const p = ctx.permissions;
-  const items: Array<[string, string, ReactNode?]> = [
-    ['Dashboard', `${b}/dashboard`],
-    ['Approved Scope', `${b}/scope`],
-    ['Requirements', `${b}/requirements`],
-    ['Requests', `${b}/requests`, ctx.counts.openRequests ? <span className="badge" title="Open requests">{ctx.counts.openRequests}</span> : null],
+  const items: Array<[string, string, IconName, ReactNode?]> = [
+    ['Dashboard', `${b}/dashboard`, 'dashboard'],
+    ['Approved Scope', `${b}/scope`, 'scope'],
+    ['Requirements', `${b}/requirements`, 'requirements'],
+    ['Requests', `${b}/requests`, 'requests', ctx.counts.openRequests ? <span className="badge" title="Open requests">{ctx.counts.openRequests}<span className="sr-only"> open</span></span> : null],
   ];
-  if (p.submitRequest) items.push(['Submit Request', `${b}/requests/new`]);
+  if (p.submitRequest) items.push(['Submit Request', `${b}/requests/new`, 'plus']);
   items.push([
     'Client Approvals',
     `${b}/approvals`,
+    'approvals',
     ctx.counts.awaitingMyApproval ? (
       <span className="badge badge-purple" title="Awaiting your approval">
         {ctx.counts.awaitingMyApproval}
+        <span className="sr-only"> awaiting your approval</span>
       </span>
     ) : null,
   ]);
-  items.push(['Issues & Work', `${b}/issues`]);
-  items.push(['Report', `${b}/report`]);
-  items.push(['Activity', `${b}/activity`]);
-  items.push(['Team', `${b}/team`]);
+  items.push(['Issues & Work', `${b}/issues`, 'issues']);
+  items.push(['Report', `${b}/report`, 'report']);
+  items.push(['Activity', `${b}/activity`, 'activity']);
+  items.push(['Team', `${b}/team`, 'team']);
   return (
     <>
       <div className="nav-label">Current project</div>
-      <div className="nav-project">{ctx.project.name}</div>
-      {items.map(([label, to, badge]) => (
+      <div className="nav-project">
+        {ctx.project.name}
+        <small>
+          {ctx.project.code} · {ctx.project.clientName}
+        </small>
+      </div>
+      {items.map(([label, to, icon, badge]) => (
         <NavLink key={to} to={to} end={to.endsWith('/requests')}>
+          <Icon name={icon} />
           <span>{label}</span>
           {badge}
         </NavLink>

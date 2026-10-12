@@ -1,4 +1,8 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
+
+// Pick up E2E_DATABASE_URL from the local .env when present.
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgres://scopesync:scopesync_dev@localhost:5432/scopesync_e2e';
 const env = {

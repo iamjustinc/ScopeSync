@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import '@fontsource-variable/inter';
 import './styles.css';
 import { AuthProvider, useAuth } from './auth';
 import { Shell } from './layout';

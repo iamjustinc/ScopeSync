@@ -72,7 +72,7 @@ export function CreateProjectPage() {
                       </select>
                     )}
                   </Field>
-                  <div className="row">
+                  <div className="row row-3">
                     <Field label="Status">
                       {(p) => (
                         <select {...p} value={form.status} onChange={set('status')}>
