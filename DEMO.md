@@ -2,13 +2,19 @@
 
 A 6-minute walkthrough of the first release using the fictional **Acme CRM Implementation**
 project. Everything below was rehearsed from the starting state on Oct 12, 2026, with a
-separate browser session per person. All names, companies and data are fictional.
+separate browser session per person. The startup commands were also run from a cold start
+(application and database both stopped) on the same day. All names, companies and data are
+fictional.
 
 ## Before the demo (2 minutes)
 
-Run these from the repository folder.
+Run these in a terminal, from the repository folder
+(`/Users/justinsmacbookair/Downloads/ScopeSync/ScopeSync`), in this order. The database must
+be running before the application starts.
 
-**1. Start the database** (only needed after a reboot; it is harmless if already running):
+**1. Start the database.** Needed after a reboot or after stopping it. It should end with
+`server started`. If it says `another server might be running` and `could not start server`,
+the database is already running: carry on.
 
 ```bash
 /Applications/Postgres.app/Contents/Versions/latest/bin/pg_ctl -D .pgdata -o "-p 54817 -c listen_addresses=127.0.0.1 -c unix_socket_directories=''" -l .pgdata/server.log start
@@ -28,18 +34,24 @@ npm run demo:reset -- --confirm
 npm run build && npm start
 ```
 
-Open **http://localhost:3001**.
+Wait for `ScopeSync API listening on http://localhost:3001` (about five seconds), then open
+**http://localhost:3001**. Leave this terminal open for the whole demo: closing it or pressing
+Ctrl+C stops the application. Saved data is not affected by stopping or restarting it.
 
 **4. Open three browser windows that do not share a login**, for example a normal window, a
 private window and a second browser. Sign in on the login page with **Continue with demo
 access** (it lists the accounts and performs a normal sign-in), or type the email and the
-demo password `scopesync-demo`.
+demo password. Every demo account uses the same password.
 
-| Window | Person | Email | Role |
-|---|---|---|---|
-| A | Maya Chen | maya.chen@northbridge.example | Project Manager |
-| B | Priya Nair | priya.nair@acme.example | Client Stakeholder, approver |
-| C | Laura Kim, then Daniel Ortiz | laura.kim@acme.example, daniel.ortiz@northbridge.example | Client approver, then Implementation Specialist |
+| Window | Person | Email | Password | Role |
+|---|---|---|---|---|
+| A | Maya Chen | `maya.chen@northbridge.example` | `scopesync-demo` | Project Manager |
+| B | Priya Nair | `priya.nair@acme.example` | `scopesync-demo` | Client Stakeholder, approver on CR-005 |
+| C (first) | Laura Kim | `laura.kim@acme.example` | `scopesync-demo` | Client Stakeholder, approver on CR-005 |
+| C (step 10) | Daniel Ortiz | `daniel.ortiz@northbridge.example` | `scopesync-demo` | Implementation Specialist |
+
+These are fictional local accounts created by the reset command. They exist only in the
+database on this machine.
 
 In each window open **Acme CRM Implementation**.
 
@@ -49,8 +61,12 @@ In each window open **Acme CRM Implementation**.
 - CR-005 "Add a dashboard for regional sales managers" is **Awaiting Client Approval** from
   Priya Nair and Laura Kim (0 of 2).
 - REQ-005 "Standard sales reporting" is approved at **v1.1**, with **v1.2 proposed**.
-- CR-004 is **Clarification Requested**, CR-006 is **Pending** and not assessed, CR-002 is
-  **Rejected**.
+- CR-004 "Move go-live one week earlier" is **Clarification Requested**, CR-006 "Single
+  sign-on with Acme's identity provider" is **Pending** and not assessed, CR-002 "Import
+  historical quotes from the legacy system" is **Rejected**. CR-001 and CR-003 are
+  **Approved**.
+- The next new request will be numbered **CR-007** and the next scope change **SC-003**.
+- T-006 "Build standard report pack" is assigned to Daniel Ortiz and **In Progress**.
 
 ## Walkthrough
 
@@ -84,9 +100,21 @@ In each window open **Acme CRM Implementation**.
 | "Too many failed attempts" at sign-in | Stop the server (Ctrl+C) and run `npm start` again. The limit is kept in memory only. |
 | Page shows an error or "Not found" after a reset | Reload and sign in again; the reset ends every session. |
 | The site does not load | Check the server is running (`npm start`). If it says the port is in use, something else is on 3001: run `PORT=3002 npm start` and open http://localhost:3002. |
-| Server prints `ECONNREFUSED 127.0.0.1:54817` on start | The database is not running: run the `pg_ctl ... start` command above, then `npm start`. |
+| `npm start` prints "ScopeSync cannot reach its database" and stops | The database is not running: run the step 1 command, then `npm start` again. |
+| You closed the terminal or pressed Ctrl+C | Run `npm start` again (no rebuild needed). Data and sign-ins are kept; reload the browser windows. |
 | The database restarts while the server is running | Nothing to do: the server reconnects on the next click. |
 | Approve button is missing for a client | That person is not a designated approver on the request, or has already responded. Use Priya Nair and Laura Kim for CR-005. |
+
+## Shutting down afterwards
+
+Press Ctrl+C in the terminal running the application, then stop the database:
+
+```bash
+/Applications/Postgres.app/Contents/Versions/latest/bin/pg_ctl -D .pgdata stop
+```
+
+This stops only ScopeSync's own database (port 54817). Everything saved is still there the
+next time you run steps 1 and 3; run step 2 only when you want the starting state back.
 
 ## What the reset does
 
