@@ -6,9 +6,11 @@
 - [x] Phase 4 — decisions, multi-approver cycles, atomic/idempotent/stale-safe application
 - [x] Phase 5 — issues, tasks, risks, dashboard, activity, report (as-of reconstruction, print)
 - [x] Coherent seed dataset built through domain functions
-- [x] API integration tests — 42 passing (`npm test`)
+- [x] API integration tests — 49 passing (`npm test`)
+- [x] Release workflow verification — 235 checks passing (`npm run verify:release`)
+- [x] Demo walkthrough rehearsed (DEMO.md)
 - [x] Client UI for all 13 mockup screens + Assigned Work tab, Team, Activity
-- [x] Browser E2E — 4 passing (`npm run test:e2e`): two-approver story with four separate logins, issue/blocker, isolation, keyboard access
+- [x] Browser E2E — 11 passing (`npm run test:e2e`): two-approver story with four separate logins, issue/blocker, isolation, keyboard access
 - [x] Setup documentation (README)
 
 ## Open / not done

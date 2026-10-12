@@ -16,6 +16,12 @@ export function getPool(): pg.Pool {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error('DATABASE_URL is not set');
     pool = new pg.Pool({ connectionString, max: 10 });
+    // An idle connection can be closed by the database (restart, failover, sleep/wake). Without
+    // a listener that event is an uncaught exception and stops the server; with one, the pool
+    // discards the dead connection and opens a new one on the next query.
+    pool.on('error', (err) => {
+      console.error(`Database connection lost (${err.message}); it will be re-established on the next query.`);
+    });
   }
   return pool;
 }

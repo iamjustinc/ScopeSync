@@ -52,8 +52,10 @@ export function TeamPage() {
                               aria-label={`Role for ${x.name}`}
                               value={x.role}
                               onChange={async (e) => {
-                                if (await m.run(() => patch(`${ctx.api}/members/${x.userId}`, { role: e.target.value }))) {
-                                  toast(`${x.name} is now ${ROLE_LABEL[e.target.value]}.`);
+                                // Read the choice now: the controlled select snaps back until the reload.
+                                const role = e.target.value;
+                                if (await m.run(() => patch(`${ctx.api}/members/${x.userId}`, { role }))) {
+                                  toast(`${x.name} is now ${ROLE_LABEL[role]}.`);
                                   await reload();
                                 }
                               }}

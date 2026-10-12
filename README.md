@@ -62,6 +62,8 @@ run on start). Do not load demo data in production: `db:seed` refuses when `NODE
 | `npm run typecheck` | Type-check server and client |
 | `npm test` | API integration tests (uses `TEST_DATABASE_URL`) |
 | `npm run test:e2e` | Browser tests on the production build (uses `E2E_DATABASE_URL`). Needs a Playwright Chromium: `npx playwright install chromium`, or set `PW_CHROMIUM` to an existing headless Chromium binary |
+| `npm run verify:release` | Builds, then runs every first-release workflow over HTTP against a running server on a dedicated database (`VERIFY_DATABASE_URL`, name must end in `_verify`), including a restart |
+| `npm run demo:reset -- --confirm` | Rebuilds the demo database to the starting state used by [DEMO.md](DEMO.md). Without `--confirm` it only explains what it would do |
 | `npm run check:contrast` | WCAG contrast check of the design-token pairs used by the UI |
 
 ## Demo accounts (fictional)

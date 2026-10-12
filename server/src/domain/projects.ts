@@ -80,8 +80,14 @@ export interface CreateProjectInput {
   members: MemberInput[];
 }
 
+function assertDateOrder(start: string | null | undefined, goLive: string | null | undefined) {
+  if (start && goLive && goLive < start)
+    throw badRequest('Go-live cannot be before the start date.', { goLiveDate: 'Go-live cannot be before the start date.' });
+}
+
 export async function createProject(actor: SessionUser, input: CreateProjectInput) {
   if (actor.orgRole !== 'provider_manager') throw forbidden('Only project managers can create project workspaces.');
+  assertDateOrder(input.startDate, input.goLiveDate);
   return tx(async (db) => {
     const clientOrg = await one(db, `SELECT id, name FROM organizations WHERE id = $1 AND kind = 'client'`, [
       input.clientOrgId,
@@ -176,6 +182,12 @@ export async function updateProject(actor: SessionUser, projectId: number, input
   }
   if (!sets.length) return;
   await tx(async (db) => {
+    const cur = (await one<{ start_date: string | null; go_live_date: string | null }>(
+      db,
+      'SELECT start_date, go_live_date FROM projects WHERE id = $1 FOR UPDATE',
+      [projectId],
+    ))!;
+    assertDateOrder(input.startDate !== undefined ? input.startDate : cur.start_date, input.goLiveDate !== undefined ? input.goLiveDate : cur.go_live_date);
     await db.query(`UPDATE projects SET ${sets.join(', ')}, updated_at = $${params.length + 1} WHERE id = $1`, [...params, now()]);
     await audit(db, {
       projectId,

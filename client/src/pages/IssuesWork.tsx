@@ -205,8 +205,27 @@ function WorkTab() {
                   const canEdit = ctx.permissions.manageTasks || (ctx.permissions.updateTaskProgress && t.assigneeId === user!.id);
                   return [
                     <tr key={t.key}>
-                      <td><strong>{t.key}</strong> {t.title}{t.deliverableKey && <div className="small muted">{t.deliverableKey}</div>}</td>
-                      <td>{t.requirementKey ? <Link to={`${ctx.base}/requirements/${t.requirementKey}`}>{t.requirementKey}</Link> : '—'}</td>
+                      <td>
+                        <strong>{t.key}</strong> {t.title}
+                        {t.deliverableKey && <div className="small muted">{t.deliverableKey}</div>}
+                        {t.affectedBy.map((a: any) => (
+                          <div key={a.requestKey} className="small">
+                            {a.state === 'applied' ? (
+                              <>Affected by approved change <Link to={`${ctx.base}/requests/${a.requestKey}`}>{a.scopeChangeKey} ({a.requestKey})</Link>, applied {fmtDate(a.effectiveAt)}</>
+                            ) : (
+                              <span className="muted">Would be affected by <Link to={`${ctx.base}/requests/${a.requestKey}`}>{a.requestKey}</Link> (proposed, not approved)</span>
+                            )}
+                          </div>
+                        ))}
+                      </td>
+                      <td>
+                        {t.requirementKey ? (
+                          <>
+                            <Link to={`${ctx.base}/requirements/${t.requirementKey}`}>{t.requirementKey}</Link> <span className="muted nowrap">{t.requirementStatus === 'retired' ? 'retired' : t.requirementVersion}</span>
+                            {t.requirementChangedSinceUpdate && <div className="warn-text">Requirement changed since last update</div>}
+                          </>
+                        ) : '—'}
+                      </td>
                       <td>{t.assigneeName ?? 'Unassigned'}</td>
                       <td className="nowrap">{fmtDate(t.dueDate)}</td>
                       <td><Pill status={t.status} /></td>
