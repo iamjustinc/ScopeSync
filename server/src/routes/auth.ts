@@ -4,6 +4,7 @@ import { getPool, one, query } from '../db/pool.js';
 import { loadUser } from '../auth/middleware.js';
 import { DUMMY_HASH, verifyPassword } from '../auth/passwords.js';
 import { clearFailures, isThrottled, recordFailure } from '../auth/throttle.js';
+import { demoPassword } from '../lib/demo.js';
 import { HttpError, unauthorized } from '../lib/errors.js';
 import { parse } from '../lib/validation.js';
 
@@ -61,5 +62,5 @@ authRouter.get('/demo-accounts', async (_req, res) => {
        FROM users u JOIN organizations o ON o.id = u.organization_id
       WHERE u.email LIKE '%.example' ORDER BY o.kind DESC, u.name`,
   );
-  res.json({ accounts, password: process.env.SEED_PASSWORD ?? null });
+  res.json({ accounts, password: demoPassword() });
 });

@@ -126,7 +126,8 @@ Local running (`npm run dev`, `npm start`) is unchanged and does not use any of 
 | `SESSION_SECRET` | Yes | A random string of at least 32 characters, for example from `openssl rand -hex 32`. |
 | `DEMO_MODE` | Optional | `true` lists the fictional demo accounts and their shared password on the login page. Leave unset on anything that is not a demo. |
 | `SEED_PASSWORD` | Optional | Password given to the seeded demo accounts (default `scopesync-demo`). Must be the same at seed time and at run time for the login page hint to be right. |
-| `SEED_DEMO_ON_DEPLOY` | Optional | `true` loads the demo dataset during a deployment, only if the database is empty. It never deletes anything. |
+| `SEED_DEMO_ON_DEPLOY` | Optional | `true` loads the demo dataset during a deployment, only if the database is empty. |
+| `RESET_DEMO_ON_DEPLOY` | Optional | Set to today's date in UTC (`YYYY-MM-DD`) and redeploy Production to delete the hosted data and reload the demo dataset. Any other value, or the same value on a later day, does nothing. Remove it afterwards. |
 | `DATABASE_URL_UNPOOLED` | Optional | If present (Neon adds it), migrations use it instead of the pooled URL. |
 
 `NODE_ENV=production` and `VERCEL=1` are set by the platform. In production the session

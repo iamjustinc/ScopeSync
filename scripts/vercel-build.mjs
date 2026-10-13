@@ -5,8 +5,8 @@
 //   config.json        routing: /api/* -> function, then real files, then the SPA fallback
 //
 // When DATABASE_URL is available at build time, pending SQL migrations are applied. Demo data
-// is loaded only when SEED_DEMO_ON_DEPLOY=true AND the database is empty; nothing here ever
-// deletes data. Run locally with `npm run vercel-build` to inspect the output.
+// is loaded only when SEED_DEMO_ON_DEPLOY=true AND the database is empty. Data is deleted only
+// by the dated RESET_DEMO_ON_DEPLOY flag described below. Run locally with `npm run vercel-build` to inspect the output.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
@@ -71,6 +71,17 @@ if (process.env.VERCEL && dbUrl) {
   const env = { ...process.env, DATABASE_URL: dbUrl };
   console.log('Applying database migrations...');
   run('npx', ['tsx', 'server/src/db/migrate.ts'], env);
+  // Explicit, self-expiring reset of the hosted demo data: only on a production deployment,
+  // and only when RESET_DEMO_ON_DEPLOY is set to TODAY's date (UTC, YYYY-MM-DD). A value left
+  // behind stops working the next day, so a forgotten flag cannot wipe data on a later deploy.
+  const today = new Date().toISOString().slice(0, 10);
+  const reset = process.env.RESET_DEMO_ON_DEPLOY;
+  if (reset && reset === today && process.env.VERCEL_ENV === 'production') {
+    console.log(`RESET_DEMO_ON_DEPLOY=${today}: deleting hosted demo data and reloading the starting dataset...`);
+    run('npx', ['tsx', 'server/src/seed/run.ts', '--reset'], { ...env, ALLOW_DEMO_SEED: 'true' });
+  } else if (reset) {
+    console.log(`RESET_DEMO_ON_DEPLOY is set but ignored (needs today's UTC date ${today} on a production deployment). No data was deleted.`);
+  }
   if (process.env.SEED_DEMO_ON_DEPLOY === 'true') {
     console.log('SEED_DEMO_ON_DEPLOY=true: loading demo data if the database is empty...');
     run('npx', ['tsx', 'server/src/seed/run.ts'], { ...env, ALLOW_DEMO_SEED: 'true' });

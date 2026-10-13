@@ -8,6 +8,7 @@
  * quotes (CR-011), CR-003 = partner referral source (CR-012), CR-004 = earlier go-live
  * (CR-013), CR-005 = regional dashboard (CR-014), CR-006 = single sign-on (CR-015).
  */
+import { demoPassword } from '../lib/demo.js';
 import { getPool, one, type Db } from '../db/pool.js';
 import { hashPassword } from '../auth/passwords.js';
 import { loadUser, type ProjectContext, type SessionUser } from '../auth/middleware.js';
@@ -48,7 +49,7 @@ const hashCache = new Map<string, string>();
 
 export async function seed(opts: { password?: string } = {}) {
   const db = getPool();
-  const password = opts.password ?? process.env.SEED_PASSWORD ?? 'scopesync-demo';
+  const password = opts.password ?? demoPassword();
   const hash = hashCache.get(password) ?? (await hashPassword(password));
   hashCache.set(password, hash);
 
