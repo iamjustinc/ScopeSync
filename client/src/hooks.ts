@@ -39,6 +39,19 @@ export function useApi<T = any>(path: string | null): Loadable<T> {
   return { data, error, loading, reload: load };
 }
 
+/**
+ * After a failed save, move keyboard focus to the first invalid field, or to the error
+ * message when no single field is at fault. Runs after React has rendered the errors.
+ */
+export function focusFirstError() {
+  setTimeout(() => {
+    const target = document.querySelector<HTMLElement>('main [aria-invalid="true"], .login-form [aria-invalid="true"]') ?? document.querySelector<HTMLElement>('main [role="alert"], .login-form [role="alert"]');
+    if (!target) return;
+    if (!target.matches('input, select, textarea, button, a')) target.tabIndex = -1;
+    target.focus();
+  }, 50);
+}
+
 /** Wraps a mutation: tracks pending state and field errors; returns true only on success. */
 export function useMutation() {
   const [pending, setPending] = useState(false);
@@ -51,6 +64,7 @@ export function useMutation() {
       return true;
     } catch (e) {
       setError(e instanceof ApiError ? e : new ApiError(0, (e as Error).message ?? 'Network error. Nothing was saved.', 'network'));
+      focusFirstError();
       return false;
     } finally {
       setPending(false);

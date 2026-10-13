@@ -53,7 +53,7 @@ export function RequirementsPage() {
                     <tr key={r.key}>
                       <td><Link className="key-link" to={`${ctx.base}/requirements/${r.key}`}>{r.key}</Link></td>
                       <td>{r.title}</td>
-                      <td>{r.ownerName}</td>
+                      <td className="nowrap">{r.ownerName}</td>
                       <td><Pill status={r.displayStatus === 'approved' ? 'approved' : r.displayStatus} label={r.displayStatus === 'approved' ? 'Approved' : undefined} tone={r.displayStatus === 'approved' ? 'green' : undefined} /></td>
                       <td className="nowrap">{r.version} <span className="muted">· {fmtDate(r.versionDate)}</span></td>
                       <td>

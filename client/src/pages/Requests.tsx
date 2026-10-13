@@ -14,8 +14,10 @@ export function RequestsPage() {
   const mine = sp.get('mine') === 'true';
   const qs = new URLSearchParams({ q, status, submitterId, ...(mine ? { mine: 'true' } : {}) }).toString();
   const state = useApi<{ total: number; requests: any[]; submitters: any[] }>(`${ctx.api}/requests?${qs}`);
+  // Build on the address bar, which is always current, so two filters changed in quick
+  // succession cannot overwrite each other with a not-yet-rendered value.
   const update = (k: string, v: string) => {
-    const n = new URLSearchParams(sp);
+    const n = new URLSearchParams(window.location.search);
     if (v) n.set(k, v);
     else n.delete(k);
     setSp(n, { replace: true });

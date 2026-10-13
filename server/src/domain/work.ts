@@ -207,11 +207,22 @@ export async function listTasks(projectId: number, filters: { assigneeId?: numbe
     `SELECT t.id, t.seq, t.title, t.status, t.blocker, t.progress_note AS "progressNote", t.due_date AS "dueDate",
             t.updated_at AS "updatedAt", t.row_version AS "rowVersion",
             t.assignee_id AS "assigneeId", a.name AS "assigneeName", ub.name AS "updatedBy",
-            q.id AS "requirementId", q.seq AS "requirementSeq", d.id AS "deliverableId", d.seq AS "deliverableSeq"
+            q.id AS "requirementId", q.seq AS "requirementSeq", d.id AS "deliverableId", d.seq AS "deliverableSeq",
+            qv.major AS "reqMajor", qv.minor AS "reqMinor", qv.recorded_at AS "requirementVersionDate", q.status AS "requirementStatus",
+            -- Changes whose assessment named this task as affected work: applied ones and ones still awaiting approval.
+            (SELECT COALESCE(json_agg(json_build_object(
+                      'requestSeq', r.seq, 'scopeChangeSeq', sc.seq, 'effectiveAt', sc.effective_at, 'state', dc.cycle_status)
+                      ORDER BY dc.decided_at), '[]'::json)
+               FROM assessment_affected af
+               JOIN change_decisions dc ON dc.assessment_id = af.assessment_id AND dc.cycle_status IN ('applied', 'awaiting')
+               JOIN client_requests r ON r.id = dc.request_id
+               LEFT JOIN scope_changes sc ON sc.decision_id = dc.id
+              WHERE af.entity_type = 'task' AND af.entity_id = t.id) AS "affectedBy"
        FROM implementation_tasks t
        LEFT JOIN users a ON a.id = t.assignee_id
        LEFT JOIN users ub ON ub.id = t.updated_by
        LEFT JOIN requirements q ON q.id = t.requirement_id
+       LEFT JOIN requirement_versions qv ON qv.id = q.current_version_id
        LEFT JOIN deliverables d ON d.id = t.deliverable_id
       WHERE ${where.join(' AND ')}
       ORDER BY t.seq`,
@@ -221,6 +232,15 @@ export async function listTasks(projectId: number, filters: { assigneeId?: numbe
     ...t,
     key: formatKey('task', t.seq),
     requirementKey: t.requirementSeq ? formatKey('requirement', t.requirementSeq) : null,
+    requirementVersion: t.reqMajor != null ? `v${t.reqMajor}.${t.reqMinor}` : null,
+    // The requirement changed after this task was last updated: the assignee should re-read it.
+    requirementChangedSinceUpdate: !!t.requirementVersionDate && new Date(t.requirementVersionDate) > new Date(t.updatedAt),
+    affectedBy: (t.affectedBy as any[]).map((a) => ({
+      requestKey: formatKey('request', a.requestSeq),
+      scopeChangeKey: a.scopeChangeSeq ? formatKey('scopeChange', a.scopeChangeSeq) : null,
+      effectiveAt: a.effectiveAt,
+      state: a.state as 'applied' | 'awaiting',
+    })),
     deliverableKey: t.deliverableSeq ? formatKey('deliverable', t.deliverableSeq) : null,
   }));
 }

@@ -86,6 +86,7 @@ function ReportDoc({ r }: { r: any }) {
 
       <section>
         <h2>Request register, grouped by current status</h2>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Request register">
         <table className="table report-table">
           <thead>
             <tr><th>Request ID</th><th>Submission date</th><th>Requested change</th><th>Submitted by</th><th>Related requirement ID</th><th>Current status</th><th>Recorded decision</th><th>Client approval status</th></tr>
@@ -112,6 +113,7 @@ function ReportDoc({ r }: { r: any }) {
             </tbody>
           ))}
         </table>
+        </div>
         <div className="report-totals">
           <table className="table">
             <thead><tr><th>Current status</th><th className="right">Requests</th></tr></thead>
@@ -176,9 +178,11 @@ function RequestBlock({ x, accepted }: { x: any; accepted?: boolean }) {
           {accepted && x.proposal.length > 0 && (
             <>
               <h4>Original scope</h4>
-              {x.proposal.map((p: any, i: number) => <p key={i}>{p.before ? `${p.requirementKey} ${p.beforeVersion}: ${p.before}` : p.changeSummary}</p>)}
+              {x.proposal.some((p: any) => p.before)
+                ? x.proposal.filter((p: any) => p.before).map((p: any, i: number) => <p key={i}>{p.requirementKey} {p.beforeVersion}: {p.before}</p>)
+                : <p>No existing requirement text is changed.</p>}
               <h4>Proposed change</h4>
-              {x.proposal.map((p: any, i: number) => <p key={i}>{p.proposed ?? p.changeSummary}</p>)}
+              {x.proposal.map((p: any, i: number) => <p key={i}>{p.proposed ? <>{p.requirementKey && `${p.requirementKey}: `}{p.proposed}</> : p.changeSummary}</p>)}
             </>
           )}
         </div>

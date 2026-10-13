@@ -24,14 +24,28 @@ sessions · React 19 + Vite · Vitest/Supertest · Playwright. See [docs/PLAN.md
 
 ```bash
 npm install
-cp .env.example .env            # then edit DATABASE_URL / SESSION_SECRET if needed
+cp .env.example .env            # then set SESSION_SECRET; adjust DATABASE_URL if needed
+```
 
-# Create databases (example for a local Postgres)
-createuser --createdb --pwprompt scopesync      # password used in .env (default: scopesync_dev)
-createdb -O scopesync scopesync                 # app
-createdb -O scopesync scopesync_test            # API tests (wiped on every test)
-createdb -O scopesync scopesync_e2e             # browser tests (wiped on every run)
+**Database, option A: project-local Postgres (no admin rights needed).** Uses the Postgres
+binaries from Postgres.app (or any Postgres 14+ `bin` directory) to run a private cluster in
+`.pgdata/` on port 54817, separate from any other Postgres on the machine. `.env.example`
+points at this port.
 
+```bash
+export PGBIN=/Applications/Postgres.app/Contents/Versions/latest/bin
+echo scopesync_dev > /tmp/sspw && $PGBIN/initdb -D .pgdata -U scopesync --pwfile=/tmp/sspw --auth=scram-sha-256 -E UTF8 && rm /tmp/sspw
+$PGBIN/pg_ctl -D .pgdata -o "-p 54817 -c listen_addresses=127.0.0.1 -c unix_socket_directories=''" -l .pgdata/server.log start
+for d in scopesync scopesync_test scopesync_e2e; do PGPASSWORD=scopesync_dev $PGBIN/createdb -h 127.0.0.1 -p 54817 -U scopesync $d; done
+```
+
+After a reboot only the `pg_ctl ... start` line is needed. Stop it with `$PGBIN/pg_ctl -D .pgdata stop`.
+
+**Database, option B: an existing Postgres server.** Create a `scopesync` role that can create
+databases plus the three databases (`scopesync`, `scopesync_test`, `scopesync_e2e`), and put its
+host, port and password in `.env`.
+
+```bash
 npm run db:reset                 # drop, migrate and load the fictional demo dataset
 npm run dev                      # API on :3001, web on http://localhost:5173
 ```
@@ -47,7 +61,10 @@ run on start). Do not load demo data in production: `db:seed` refuses when `NODE
 | `npm run db:reset` | Drop everything, migrate, reload demo data |
 | `npm run typecheck` | Type-check server and client |
 | `npm test` | API integration tests (uses `TEST_DATABASE_URL`) |
-| `npm run test:e2e` | Browser tests on the production build (uses `scopesync_e2e`, or `E2E_DATABASE_URL`) |
+| `npm run test:e2e` | Browser tests on the production build (uses `E2E_DATABASE_URL`). Needs a Playwright Chromium: `npx playwright install chromium`, or set `PW_CHROMIUM` to an existing headless Chromium binary |
+| `npm run verify:release` | Builds, then runs every first-release workflow over HTTP against a running server on a dedicated database (`VERIFY_DATABASE_URL`, name must end in `_verify`), including a restart |
+| `npm run demo:reset -- --confirm` | Rebuilds the demo database to the starting state used by [DEMO.md](DEMO.md). Without `--confirm` it only explains what it would do |
+| `npm run check:contrast` | WCAG contrast check of the design-token pairs used by the UI |
 
 ## Demo accounts (fictional)
 
@@ -88,6 +105,17 @@ correspond to CR-001…CR-006 above, in the same order.
 1. Sign in as **Priya Nair** → Client Approvals → CR-005 → Approve. Requirements still show REQ-005 v1.1.
 2. Sign in as **Laura Kim** → approve CR-005. REQ-005 becomes v1.2, D-03 moves to Nov 18, D-05 is added and SC-003 is created.
 3. Report (period Sep 1–30, status as of Sep 30) still shows CR-005 as Awaiting Client Approval; with no as-of date it shows Approved.
+
+## Interface
+
+Design tokens (palette, spacing scale, radii, type) live at the top of `client/src/styles.css`;
+shared components (page header, section, card, table, field, status badge, banners, toasts,
+icons) live in `client/src/ui.tsx`, and the sidebar/header shell in `client/src/layout.tsx`.
+Brand color is teal on warm salt white. Status colors are kept outside the teal family, and
+every status badge carries text. Three states are labelled the same way everywhere:
+**Approved now** (green), **Proposed** (amber) and **Awaiting approval** (violet). The request
+page is the review workspace: original request and approved requirement text on the left, the
+impact assessment and proposed text (word-level diff) on the right, approvers underneath.
 
 ## How the rules are enforced
 

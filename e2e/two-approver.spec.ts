@@ -68,7 +68,7 @@ test('client request → specialist input → assessment → two client approval
   await maya.getByRole('button', { name: 'Save Decision' }).click();
   await expect(maya.locator('.page-header').getByText('Awaiting Client Approval')).toBeVisible();
   expect(await currentVersionOf(maya, 'REQ-003')).toContain('v1.0');
-  await expect(maya.getByText('Proposed version: v1.1')).toBeVisible();
+  await expect(maya.locator('.card-amber h2')).toContainText('v1.1');
 
   // The client does not receive internal specialist notes.
   await priya.goto(`${P}/requests/CR-007`);
@@ -103,7 +103,7 @@ test('client request → specialist input → assessment → two client approval
 
   // Dashboard and report show the chain.
   await maya.goto(`${P}/dashboard`);
-  await expect(maya.locator('.metric').filter({ hasText: 'Approved changes' }).locator('.metric-n')).toHaveText('3');
+  await expect(maya.locator('.ledger > div').filter({ hasText: 'Approved changes since baseline' }).locator('dd')).toHaveText('3');
   await maya.goto(`${P}/report?from=2026-01-01&to=2026-12-31`);
   const block = maya.locator('.report-request').filter({ hasText: 'CR-007' });
   await expect(block).toContainText('Complete: 2 of 2 approved');
@@ -147,4 +147,33 @@ test('a role switch is not possible without signing in, and other projects stay 
   const ravi = await signIn(browser, 'ravi.patel@kestrel.example');
   await ravi.goto(`${P}/dashboard`);
   await expect(ravi.getByText('This record does not exist or you do not have access to it.')).toBeVisible();
+});
+
+test('keyboard: skip link, focus moves to the first invalid field, small-screen menu', async ({ browser }) => {
+  const maya = await signIn(browser, 'maya.chen@northbridge.example');
+  await maya.goto(`${P}/requests/new`);
+  await expect(maya.getByRole('heading', { name: 'Submit Client Request' })).toBeVisible();
+
+  // First Tab stop is the skip link.
+  await maya.keyboard.press('Tab');
+  await expect(maya.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+
+  // Submitting an empty form with the keyboard reports each field and focuses the first one.
+  await maya.getByRole('button', { name: 'Submit Request' }).focus();
+  await maya.keyboard.press('Enter');
+  await expect(maya.getByText('Requested change is required.')).toBeVisible();
+  await expect(maya.getByLabel('Requested change')).toBeFocused();
+  await expect(maya).toHaveURL(/requests\/new$/);
+
+  // Small screens: the closed menu is out of the tab order; Escape closes it and returns focus.
+  await maya.setViewportSize({ width: 375, height: 812 });
+  await expect(maya.locator('#sidebar')).toBeHidden();
+  const toggle = maya.getByRole('button', { name: 'Toggle navigation' });
+  await toggle.focus();
+  await maya.keyboard.press('Enter');
+  await expect(maya.locator('#sidebar')).toBeVisible();
+  await expect(maya.locator('#sidebar nav a').first()).toBeFocused();
+  await maya.keyboard.press('Escape');
+  await expect(maya.locator('#sidebar')).toBeHidden();
+  await expect(toggle).toBeFocused();
 });

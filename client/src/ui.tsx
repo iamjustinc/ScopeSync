@@ -101,26 +101,107 @@ export const ROLE_LABEL: Record<string, string> = {
   account_manager: 'Account Manager',
 };
 
+/* ---------------- icons (one restrained line set) ---------------- */
+
+const ICONS = {
+  projects: 'M2.5 4.5h4l1.5 2h5.5v6.5h-11z',
+  dashboard: 'M2.5 2.5h4.5v6h-4.5zM9 2.5h4.5v3.5H9zM9 8.5h4.5v5H9zM2.5 11h4.5v2.5h-4.5z',
+  scope: 'M8 1.8l5 2v3.7c0 3-2.1 5.2-5 6.7-2.9-1.5-5-3.700-5-6.700V3.800zM5.800 8l1.600 1.600 2.900-3.200',
+  requirements: 'M5.500 4h8M5.500 8h8M5.500 12h8M2.500 4h.01M2.500 8h.01M2.500 12h.01',
+  requests: 'M2.500 9.500l1.800-6h7.400l1.800 6v3.500h-11zM2.500 9.500h3.200l.8 1.500h3l.8-1.500h3.200',
+  plus: 'M8 3v10M3 8h10',
+  approvals: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM5.400 8.200l1.800 1.800 3.400-3.800',
+  issues: 'M3.500 14V2.500M3.500 3h8.500l-1.800 2.800 1.800 2.700h-8.500',
+  report: 'M4 1.800h5.500l2.500 2.500v9.900h-8zM9.500 1.800v2.500h2.500M6 8h4M6 10.500h4',
+  activity: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 4.800V8l2.200 1.400',
+  team: 'M6 7.500a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600zM1.800 13c.3-2.200 2-3.500 4.200-3.500s3.900 1.300 4.200 3.500M10.500 3.200a2.200 2.200 0 0 1 0 4.200M12 9.800c1.200.5 2 1.600 2.200 3.200',
+  check: 'M3 8.500l3.200 3.200L13 4.500',
+  x: 'M4 4l8 8M12 4l-8 8',
+  menu: 'M2.500 4.500h11M2.500 8h11M2.500 11.500h11',
+  info: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7.300v3.700M8 5h.01',
+  arrow: 'M3 8h10M9.500 4.500L13 8l-3.500 3.500',
+} as const;
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+export function BrandMark() {
+  return (
+    <svg className="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect width="24" height="24" rx="6" fill="currentColor" />
+      <path d="M7 9.500h7.500M7 14.500h10" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <circle cx="17" cy="9.500" r="1.500" fill="#fff" />
+    </svg>
+  );
+}
+
 /* ---------------- layout pieces ---------------- */
 
-export function PageHeader({ title, subtitle, actions, status }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; status?: ReactNode }) {
+/** The shell provides the current project name so every page header identifies its project. */
+export const ProjectNameCtx = createContext<string | null>(null);
+
+export function PageHeader({
+  title,
+  recordKey,
+  subtitle,
+  actions,
+  status,
+  eyebrow,
+}: {
+  title: ReactNode;
+  /** Record identifier shown before the title, e.g. CR-005. */
+  recordKey?: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  status?: ReactNode;
+  eyebrow?: ReactNode;
+}) {
+  const project = useContext(ProjectNameCtx);
+  const brow = eyebrow ?? project;
   return (
     <div className="page-header">
       <div>
-        <h1>{title}</h1>
+        {brow && brow !== title && <div className="eyebrow">{brow}</div>}
+        <div className="page-title">
+          <h1>
+            {recordKey && <span className="key">{recordKey} </span>}
+            {title}
+          </h1>
+          {status}
+        </div>
         {subtitle && <p className="muted">{subtitle}</p>}
       </div>
-      <div className="page-actions">
-        {status}
-        {actions}
-      </div>
+      <div className="page-actions">{actions}</div>
     </div>
   );
 }
 
-export function Card({ title, actions, children, className = '', note }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; note?: ReactNode }) {
+/** Unboxed section: heading on a hairline. Use instead of Card when content needs no container. */
+export function Section({ title, count, actions, children, id, note }: { title: ReactNode; count?: number; actions?: ReactNode; children: ReactNode; id?: string; note?: ReactNode }) {
   return (
-    <section className={`card ${className}`}>
+    <section className="section" id={id}>
+      <header className="section-head">
+        <h2>
+          {title}
+          {count !== undefined && <span className="count">{count}</span>}
+        </h2>
+        {note && <span className="muted small">{note}</span>}
+        {actions && <div className="card-actions">{actions}</div>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+export function Card({ title, actions, children, className = '', note, id }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; note?: ReactNode; id?: string }) {
+  return (
+    <section className={`card ${className}`} id={id}>
       {(title || actions || note) && (
         <header className="card-header">
           {title && <h2>{title}</h2>}
@@ -240,7 +321,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toasts" role="status" aria-live="polite">
         {msgs.map((m) => (
           <div key={m.id} className="toast">
-            {m.text}
+            <Icon name="check" />
+            <span>{m.text}</span>
           </div>
         ))}
       </div>

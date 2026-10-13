@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { post } from '../api';
 import { useApi, useMutation } from '../hooks';
 import { useBreadcrumbs, useProject } from '../layout';
-import { Card, Empty, Field, FormError, fmtDate, Gate, PageHeader, Pill, TextDiff, useDocumentTitle, useToast } from '../ui';
+import { Card, Field, FormError, fmtDate, Gate, PageHeader, Pill, TextDiff, useDocumentTitle, useToast } from '../ui';
 
 export function RequirementDetailPage() {
   const ctx = useProject();
@@ -23,8 +23,9 @@ export function RequirementDetailPage() {
         return (
           <>
             <PageHeader
-              title={`${d.key} · ${cur.title}`}
-              subtitle={`Owner: ${cur.ownerName ?? 'Unassigned'}`}
+              recordKey={d.key}
+              title={cur.title}
+              subtitle={`Owner: ${cur.ownerName ?? 'Unassigned'} · Current approved version ${cur.version}, ${fmtDate(cur.recordedAt)}`}
               status={overlay && <Pill status={overlay} />}
               actions={
                 <>
@@ -34,9 +35,9 @@ export function RequirementDetailPage() {
               }
             />
             {flagging && <FlagIssueForm reqKey={d.key} onDone={() => setFlagging(false)} />}
-            <div className="grid-2">
+            <div className={d.proposals.length ? 'grid-2' : ''}>
               <div className="stack">
-                <Card title={`Current approved version: ${cur.version}`} className="card-green" actions={<Pill status={d.status === 'retired' ? 'retired' : 'current'} />}>
+                <Card title={<><span className="state-label st-approved">Approved now</span> {cur.version}</>} className="card-green" actions={<Pill status={d.status === 'retired' ? 'retired' : 'current'} />}>
                   <p className="req-text">{cur.description}</p>
                   {d.status === 'retired' && <p className="banner banner-warn">This requirement was retired through an approved change. Its history is preserved.</p>}
                   <dl className="kv">
@@ -46,8 +47,10 @@ export function RequirementDetailPage() {
                     <dt>Source</dt><dd>{cur.requestKey ? <Link to={`${b}/requests/${cur.requestKey}`}>{cur.requestKey}</Link> : 'Baseline'}</dd>
                   </dl>
                 </Card>
+              </div>
+              <div className="stack">
                 {d.proposals.map((p: any) => (
-                  <Card key={p.requestKey} title={p.kind === 'retire_requirement' ? 'Proposed retirement' : `Proposed version: ${p.proposedVersion}`} className="card-amber" actions={<Pill status="proposed" />}>
+                  <Card key={p.requestKey} title={<><span className="state-label st-proposed">Proposed</span> {p.kind === 'retire_requirement' ? 'retirement' : p.proposedVersion}</>} className="card-amber" actions={<Pill status="proposed" />}>
                     {p.kind === 'retire_requirement' ? (
                       <p>{p.changeSummary}</p>
                     ) : (
@@ -62,21 +65,9 @@ export function RequirementDetailPage() {
                     {p.stale && <p className="banner banner-warn">Written against {p.baseVersion}; the requirement has since changed. It must be reassessed.</p>}
                   </Card>
                 ))}
-                <Card title="Open issues" actions={<Link to={`${b}/issues`}>View all issues</Link>}>
-                  {d.issues.filter((i: any) => i.status !== 'resolved').length ? (
-                    <ul className="list">
-                      {d.issues.filter((i: any) => i.status !== 'resolved').map((i: any) => (
-                        <li key={i.key}>
-                          <div className="spread"><Link to={`${b}/issues?issue=${i.key}`}>{i.key}</Link><Pill status={i.status} /></div>
-                          <div>{i.description}</div>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : <Empty>No open issues.</Empty>}
-                </Card>
               </div>
-              <div className="stack">
-                <Card title="Version history">
+            </div>
+                <Card title="Version history" note="Approved versions are immutable">
                   <table className="table">
                     <thead><tr><th>Version</th><th>Date</th><th>What changed</th><th>Source</th><th>State</th></tr></thead>
                     <tbody>
@@ -110,6 +101,8 @@ export function RequirementDetailPage() {
                     ))}
                   </details>
                 </Card>
+            <div className="grid-2">
+              <div className="stack">
                 <Card title="Associated decisions">
                   {d.decisions.length ? (
                     <table className="table">
@@ -125,7 +118,21 @@ export function RequirementDetailPage() {
                         ))}
                       </tbody>
                     </table>
-                  ) : <Empty>No requests reference this requirement.</Empty>}
+                  ) : <p className="muted">No requests reference this requirement.</p>}
+                </Card>
+              </div>
+              <div className="stack">
+                <Card title="Open issues" actions={<Link to={`${b}/issues`}>View all issues</Link>}>
+                  {d.issues.filter((i: any) => i.status !== 'resolved').length ? (
+                    <ul className="list">
+                      {d.issues.filter((i: any) => i.status !== 'resolved').map((i: any) => (
+                        <li key={i.key}>
+                          <div className="spread"><Link to={`${b}/issues?issue=${i.key}`}>{i.key}</Link><Pill status={i.status} /></div>
+                          <div>{i.description}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="muted">No open issues on this requirement.</p>}
                 </Card>
               </div>
             </div>

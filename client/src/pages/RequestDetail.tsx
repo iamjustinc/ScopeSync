@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { post } from '../api';
 import { useApi, useMutation } from '../hooks';
 import { useBreadcrumbs, useProject } from '../layout';
-import { Card, Empty, Field, FormError, fmtDate, fmtDateTime, Gate, Message, PageHeader, Pill, useDocumentTitle, useToast } from '../ui';
+import { Card, Field, FormError, fmtDate, fmtDateTime, Gate, Icon, Message, PageHeader, Pill, TextDiff, useDocumentTitle, useToast } from '../ui';
 
 export function RequestDetailPage() {
   const ctx = useProject();
@@ -17,75 +17,290 @@ export function RequestDetailPage() {
   return <Gate state={state}>{(d) => <RequestView d={d} reload={reload} />}</Gate>;
 }
 
+const OUTCOME_SHORT: Record<string, string> = { accept: 'Accepted', reject: 'Rejected', clarify: 'Clarification requested' };
+
 function RequestView({ d, reload }: { d: any; reload: () => Promise<void> }) {
   const ctx = useProject();
   const b = ctx.base;
   const v = d.viewer;
+  const a = d.assessment;
+  const binding = [...d.decisions].reverse().find((x: any) => x.outcome !== 'clarify');
+  const lastDecision = d.decisions[d.decisions.length - 1];
+  const approvals: any[] = (d.openCycle ?? binding)?.approvals ?? [];
+  const received = approvals.filter((x) => x.response === 'approved').length;
   return (
     <>
       <PageHeader
-        title={`${d.key} · ${d.title}`}
+        recordKey={d.key}
+        title={d.title}
+        status={<Pill status={d.status} />}
         subtitle={
           <>
             Submitted by {d.submittedBy.name}
             {d.onBehalfOf && <> for {d.onBehalfOf.name}</>} on {fmtDate(d.submittedAt)}
           </>
         }
-        status={<Pill status={d.status} />}
         actions={
           <>
             <Link className="btn" to={`${b}/requests`}>Back to Requests</Link>
-            {d.openCycle && <Link className="btn" to={`${b}/approvals/${d.key}`}>{v.canRespond ? 'Respond to Approval' : 'View Approval'}</Link>}
+            {d.openCycle && <Link className={`btn ${v.canRespond ? 'btn-primary' : ''}`} to={`${b}/approvals/${d.key}`}>{v.canRespond ? 'Respond to Approval' : 'View Approval'}</Link>}
             {v.canDecide && <Link className="btn btn-primary" to={`${b}/requests/${d.key}/decision`}>Record Decision</Link>}
           </>
         }
       />
       <Stages d={d} />
-      {d.statusReason && d.status !== 'approved' && (
-        <div className={`banner ${d.status === 'rejected' ? 'banner-error' : 'banner-info'}`}>
-          <strong>{d.status === 'rejected' ? 'Rejected:' : 'Status note:'}</strong> {d.statusReason}
+
+      <dl className="facts" aria-label="Request trace">
+        <div>
+          <dt>Requested by</dt>
+          <dd>{d.submittedBy.name} <small>{d.submittedBy.org}</small></dd>
         </div>
-      )}
-      {d.nextAction && (
-        <div className="banner banner-neutral">
-          <strong>Next action:</strong> {d.nextAction.text} <span className="muted">Responsible: {d.nextAction.owner}</span>
+        <div>
+          <dt>Assessment</dt>
+          <dd>{a ? <>Revision {a.revision} <small>{a.assessedBy}, {fmtDate(a.assessedAt)}</small></> : <>Not assessed <small>No estimate recorded</small></>}</dd>
         </div>
-      )}
+        <div>
+          <dt>Manager decision</dt>
+          <dd>{lastDecision ? <>{OUTCOME_SHORT[lastDecision.outcome]} <small>{lastDecision.decidedBy}, {fmtDate(lastDecision.decidedAt)}</small></> : <>None recorded <small>Awaiting review</small></>}</dd>
+        </div>
+        <div>
+          <dt>Client approval</dt>
+          <dd>
+            {approvals.length ? <>{received} of {approvals.length} approved <small>{approvals.map((x) => x.approverName).join(', ')}</small></> : binding?.outcome === 'accept' ? <>Not required <small>Applied on acceptance</small></> : <>Not requested <small>Follows manager acceptance</small></>}
+          </dd>
+        </div>
+        <div>
+          <dt>Scope change</dt>
+          <dd>{d.scopeChange ? <>{d.scopeChange.key} <small>Applied {fmtDate(d.scopeChange.effectiveAt)}</small></> : <>None applied <small>Approved scope unchanged</small></>}</dd>
+        </div>
+      </dl>
+
+      <ReviewWorkspace d={d} approvals={approvals} received={received} />
+
       <div className="grid-2">
         <div className="stack">
-          <Card title="Original request">
-            <dl className="kv">
-              <dt>Requested change</dt><dd className="pre">{d.requestedChange}</dd>
-              <dt>Reason</dt><dd className="pre">{d.reason}</dd>
-              <dt>Submitted by</dt><dd>{d.submittedBy.name}, {d.submittedBy.org}</dd>
-              {d.onBehalfOf && (<><dt>On behalf of</dt><dd>{d.onBehalfOf.name}, {d.onBehalfOf.org}</dd></>)}
-              <dt>Submitted on</dt><dd>{fmtDateTime(d.submittedAt)}</dd>
-              {d.isNewScope && (<><dt>Classification</dt><dd>New scope (no existing requirement)</dd></>)}
-            </dl>
-          </Card>
-          <RelatedRequirements d={d} />
           <Clarification d={d} reload={reload} />
           <DecisionHistory d={d} />
-          {d.scopeChange && (
-            <Card title={`Scope change ${d.scopeChange.key}`} className="card-green" note={`Applied ${fmtDateTime(d.scopeChange.effectiveAt)}`}>
-              <ul className="list">
-                {d.scopeChange.items.map((i: any, n: number) => (
-                  <li key={n}>
-                    {i.requirementKey && <><Link to={`${b}/requirements/${i.requirementKey}`}>{i.requirementKey}</Link> {i.fromVersion ? `${i.fromVersion} → ${i.toVersion}` : `added ${i.toVersion}`}{i.kind === 'retire_requirement' && ' (retired)'}</>}
-                    {i.deliverableKey && <>{i.deliverableKey} {i.kind === 'add_deliverable' ? `added, due ${fmtDate(i.after?.dueDate)}` : `due ${fmtDate(i.before?.dueDate)} → ${fmtDate(i.after?.dueDate)}`}</>}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
         </div>
         <div className="stack">
           {v.seesInternal && <SpecialistInput d={d} reload={reload} />}
-          {v.canAssess ? <AssessmentPanel d={d} reload={reload} /> : <AssessmentView d={d} />}
+          {v.canAssess && <AssessmentPanel d={d} reload={reload} />}
         </div>
       </div>
     </>
   );
+}
+
+function StateLabel({ tone, children }: { tone: 'approved' | 'proposed' | 'awaiting' | 'closed'; children: ReactNode }) {
+  return <span className={`state-label st-${tone}`}>{children}</span>;
+}
+
+/**
+ * Signature screen: the original request and the approved requirements it touches on the left,
+ * the proposed change and its impact on the right, and the approval state underneath.
+ */
+function ReviewWorkspace({ d, approvals, received }: { d: any; approvals: any[]; received: number }) {
+  const ctx = useProject();
+  const b = ctx.base;
+  const a = d.proposal ?? d.assessment;
+  const items: any[] = a?.items ?? [];
+  const applied = d.status === 'approved';
+  const rejected = d.status === 'rejected';
+  const left = applied ? { tone: 'closed' as const, label: 'Before this change', note: 'Superseded when this request was applied' } : { tone: 'approved' as const, label: 'Approved now', note: 'In scope today' };
+  const right = applied
+    ? { tone: 'approved' as const, label: 'Approved now', note: `Applied ${fmtDate(d.scopeChange?.effectiveAt)}` }
+    : rejected
+      ? { tone: 'closed' as const, label: 'Proposed', note: 'Rejected. Not applied.' }
+      : { tone: 'proposed' as const, label: 'Proposed', note: 'Not approved scope' };
+  const L = ({ children }: { children?: ReactNode }) => <div className="cell-label"><StateLabel tone={left.tone}>{left.label}</StateLabel></div>;
+  const R = () => <div className="cell-label"><StateLabel tone={right.tone}>{right.label}</StateLabel></div>;
+  const reqLink = (k: string) => <Link to={`${b}/requirements/${k}`}>{k}</Link>;
+  const covered = new Set(items.map((i) => i.requirementKey).filter(Boolean));
+  const unassessed = d.linkedRequirements.filter((l: any) => !covered.has(l.key));
+  const proposedCell = rejected || applied ? '' : 'cell-proposed';
+
+  return (
+    <div className="review">
+      <div>
+        <h2>Original request</h2>
+        <h4>Requested change</h4>
+        <p className="pre">{d.requestedChange}</p>
+        <h4>Reason</h4>
+        <p className="pre">{d.reason}</p>
+        {d.isNewScope && <p className="small muted">Classified as new scope: no existing requirement is linked.</p>}
+      </div>
+      <div>
+        <div className="spread">
+          <h2>Impact assessment</h2>
+          {a && <span className="small muted num">Revision {a.revision} · {a.assessedBy}, {fmtDate(a.assessedAt)}</span>}
+        </div>
+        {a ? (
+          <>
+            <h4>Scope impact</h4>
+            <p className="pre">{a.scopeImpact}</p>
+            <h4>Timeline impact</h4>
+            <p className="pre"><span className={`tag tag-${a.timelineBasis}`}>{a.timelineBasis === 'confirmed' ? 'Confirmed' : a.timelineBasis === 'none' ? 'No impact' : 'Estimate'}</span> {a.timelineImpact}</p>
+            <dl className="kv" style={{ marginTop: 12 }}>
+              <dt>Estimated effort</dt><dd>{a.effortHours === null ? 'Unknown (not estimated)' : `${a.effortHours} hours`}</dd>
+              {a.estimateBasis && (<><dt>Estimate basis</dt><dd>{a.estimateBasis}</dd></>)}
+              {a.dependencies && (<><dt>Dependencies</dt><dd>{a.dependencies}</dd></>)}
+              {a.openRisks && (<><dt>Open risks</dt><dd>{a.openRisks}</dd></>)}
+              {a.internalNotes && (<><dt>Internal notes</dt><dd className="internal">{a.internalNotes}</dd></>)}
+              {a.affected.length > 0 && (<><dt>Affected</dt><dd><ul className="tags">{a.affected.map((x: any) => <li key={`${x.type}${x.id}`} className="tag">{x.label}</li>)}</ul></dd></>)}
+            </dl>
+          </>
+        ) : (
+          <p className="muted" style={{ marginTop: 8 }}>
+            Not yet assessed. Scope, timeline and effort are unknown, which is different from no impact.
+            {d.viewer.canAssess && <> <a href="#assessment">Start the assessment</a></>}
+          </p>
+        )}
+      </div>
+
+      <div className={`review-head st-${left.tone}`}><StateLabel tone={left.tone}>{left.label}</StateLabel><span>{left.note}</span></div>
+      <div className={`review-head st-${right.tone}`}><StateLabel tone={right.tone}>{right.label}</StateLabel><span>{right.note}</span></div>
+
+      {items.map((i) => {
+        const key = i.id ?? i.position;
+        const stale = i.stale && !applied && <p className="small field-error">Stale: approved scope moved to {i.currentVersion} after this proposal was written. It must be reassessed.</p>;
+        if (i.kind === 'add_requirement')
+          return (
+            <Fragment key={key}>
+              <div><L /><p className="muted">No existing requirement. This would be new scope.</p></div>
+              <div className={proposedCell}>
+                <R />
+                <div className="cell-kicker"><strong>New requirement</strong><span>v1.0</span><span>Owner: {i.proposedOwnerName ?? 'Unassigned'}</span></div>
+                <p><strong>{i.proposedTitle}</strong></p>
+                <p className="req-text">{i.proposedDescription}</p>
+                <p className="small muted">{i.changeSummary}</p>
+              </div>
+            </Fragment>
+          );
+        if (i.kind === 'add_deliverable')
+          return (
+            <Fragment key={key}>
+              <div><L /><p className="muted">No such deliverable in approved scope.</p></div>
+              <div className={proposedCell}>
+                <R />
+                <div className="cell-kicker"><strong>New deliverable</strong><span>Owner: {i.proposedOwnerName ?? 'Unassigned'}</span><span>Due {fmtDate(i.proposedDueDate)}</span></div>
+                <p>{i.proposedName}</p>
+                <p className="small muted">{i.changeSummary}</p>
+              </div>
+            </Fragment>
+          );
+        if (i.kind === 'change_deliverable_date')
+          return (
+            <Fragment key={key}>
+              <div>
+                <L />
+                <div className="cell-kicker"><strong>{i.deliverableKey}</strong><span>Deliverable</span></div>
+                <p>{i.deliverableName} · due <strong className="num">{fmtDate(i.baseDueDate)}</strong></p>
+              </div>
+              <div className={proposedCell}>
+                <R />
+                <div className="cell-kicker"><strong>{i.deliverableKey}</strong><span>Due date change</span></div>
+                <p>Due <strong className="num">{fmtDate(i.proposedDueDate)}</strong> <span className="muted">(was {fmtDate(i.baseDueDate)})</span></p>
+                <p className="small muted">{i.changeSummary}</p>
+              </div>
+            </Fragment>
+          );
+        return (
+          <Fragment key={key}>
+            <div>
+              <L />
+              <div className="cell-kicker">{reqLink(i.requirementKey)}<span>{i.baseTitle ?? i.currentTitle}</span><span>{i.baseVersion}</span></div>
+              <p className="req-text">{i.baseDescription}</p>
+            </div>
+            <div className={proposedCell}>
+              <R />
+              {i.kind === 'modify_requirement' ? (
+                <>
+                  <div className="cell-kicker"><strong>{i.requirementKey}</strong><span>{i.baseVersion} to {i.proposedVersion}</span>{i.proposedOwnerName && <span>Owner: {i.proposedOwnerName}</span>}</div>
+                  <p className="req-text diff"><TextDiff before={i.baseDescription ?? ''} after={i.proposedDescription ?? ''} /></p>
+                </>
+              ) : i.kind === 'retire_requirement' ? (
+                <>
+                  <div className="cell-kicker"><strong>{i.requirementKey}</strong><span>Retire</span></div>
+                  <p>This requirement would be retired. Its version history is preserved.</p>
+                </>
+              ) : (
+                <>
+                  <div className="cell-kicker"><strong>{i.requirementKey}</strong><span>Referenced only</span></div>
+                  <p className="muted">No change proposed. Stays at {i.baseVersion}.</p>
+                </>
+              )}
+              <p className="small muted">{i.changeSummary}</p>
+              {stale}
+            </div>
+          </Fragment>
+        );
+      })}
+      {unassessed.map((l: any) => (
+        <Fragment key={l.key}>
+          <div>
+            <L />
+            <div className="cell-kicker">{reqLink(l.key)}<span>{l.title}</span><span>{l.currentVersion}</span></div>
+            <p className="small muted">Linked by the requester. Open the requirement for its approved text.</p>
+          </div>
+          <div className={proposedCell}><R /><p className="muted">No proposed change recorded yet.</p></div>
+        </Fragment>
+      ))}
+      {items.length + unassessed.length === 0 && (
+        <div className="review-full">
+          <p className="muted">{d.isNewScope ? 'New scope: no existing requirement is linked, and no proposed change has been recorded yet.' : 'No related requirements are linked and no proposed change has been recorded yet.'}</p>
+        </div>
+      )}
+
+      {d.status === 'awaiting_client_approval' ? (
+        <div className="review-full review-awaiting st-awaiting">
+          <StateLabel tone="awaiting">Awaiting approval</StateLabel>
+          <div className="approver-grid">
+            <div>
+              <p><strong className="num">{received} of {approvals.length}</strong> required client approvals received. Approved scope does not change until every listed approver has approved.</p>
+              {d.nextAction && <p className="small">Next: {d.nextAction.text} Responsible: <strong>{d.nextAction.owner}</strong></p>}
+            </div>
+            <ul className="approver-list">
+              {approvals.map((x) => (
+                <li key={x.id}>
+                  <span><strong>{x.approverName}</strong><small>{x.approverTitle}, {x.approverOrg}</small></span>
+                  <ApprovalPill a={x} />
+                  {x.comment && <span className="comment">“{x.comment}”</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : applied && d.scopeChange ? (
+        <div className="review-full review-awaiting st-approved">
+          <StateLabel tone="approved">Approved and applied</StateLabel>
+          <p style={{ marginTop: 8 }}>
+            <strong>{d.scopeChange.key}</strong> was applied on {fmtDateTime(d.scopeChange.effectiveAt)}:{' '}
+            {d.scopeChange.items.map((i: any, n: number) => (
+              <span key={n}>
+                {n > 0 && '; '}
+                {i.requirementKey && <>{reqLink(i.requirementKey)} {i.fromVersion ? `${i.fromVersion} to ${i.toVersion}` : `added at ${i.toVersion}`}{i.kind === 'retire_requirement' && ' (retired)'}</>}
+                {i.deliverableKey && <>{i.deliverableKey} {i.kind === 'add_deliverable' ? `added, due ${fmtDate(i.after?.dueDate)}` : `due ${fmtDate(i.before?.dueDate)} to ${fmtDate(i.after?.dueDate)}`}</>}
+              </span>
+            ))}
+            .
+          </p>
+        </div>
+      ) : (
+        <div className="review-full review-awaiting st-closed">
+          <StateLabel tone="closed">{rejected ? 'Rejected' : 'Decision'}</StateLabel>
+          <p style={{ marginTop: 8 }}>
+            {rejected ? <>Approved scope is unchanged. {d.statusReason}</> : d.statusReason ? d.statusReason : 'No decision recorded yet. Approved scope is unchanged.'}
+          </p>
+          {d.nextAction && <p className="small">Next: {d.nextAction.text} Responsible: <strong>{d.nextAction.owner}</strong></p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ApprovalPill({ a }: { a: any }) {
+  if (a.response === 'pending') return <Pill label="Not yet responded" tone="gray" />;
+  return <span className="nowrap"><Pill status={a.response === 'approved' ? 'approved_response' : a.response} /> <span className="small muted num">{fmtDate(a.respondedAt)}</span></span>;
 }
 
 function Stages({ d }: { d: any }) {
@@ -102,57 +317,18 @@ function Stages({ d }: { d: any }) {
       'Client approval',
       d.status === 'awaiting_client_approval' ? 'current' : d.status === 'approved' ? 'done' : d.status === 'rejected' && lastAccept?.cycleStatus === 'declined' ? 'stopped' : 'todo',
     ],
-    [d.status === 'rejected' ? 'Rejected — scope unchanged' : 'Approved scope updated', d.status === 'approved' ? 'done' : d.status === 'rejected' ? 'stopped' : 'todo'],
+    [d.status === 'rejected' ? 'Rejected, scope unchanged' : 'Approved scope updated', d.status === 'approved' ? 'done' : d.status === 'rejected' ? 'stopped' : 'todo'],
   ];
   return (
     <ol className="stages" aria-label="Request progress">
       {steps.map(([label, s]) => (
         <li key={label} className={`stage stage-${s}`} aria-current={s === 'current' ? 'step' : undefined}>
-          <span className="stage-icon" aria-hidden="true">{s === 'done' ? '✓' : s === 'stopped' ? '✕' : ''}</span>
+          <span className="stage-icon" aria-hidden="true">{s === 'done' ? <Icon name="check" /> : s === 'stopped' ? <Icon name="x" /> : null}</span>
           {label}
           <span className="sr-only"> ({s === 'done' ? 'complete' : s === 'current' ? 'in progress' : s === 'stopped' ? 'stopped' : 'not started'})</span>
         </li>
       ))}
     </ol>
-  );
-}
-
-function RelatedRequirements({ d }: { d: any }) {
-  const ctx = useProject();
-  const items = (d.proposal ?? d.assessment)?.items ?? [];
-  const rows = new Map<string, any>();
-  for (const l of d.linkedRequirements) rows.set(l.key, { key: l.key, title: l.title, version: l.currentVersion, effect: null });
-  for (const i of items) {
-    if (!i.requirementKey) continue;
-    const effect =
-      i.kind === 'modify_requirement'
-        ? `Would become ${i.proposedVersion} if approved${i.stale ? ' (stale: based on ' + i.baseVersion + ')' : ''}`
-        : i.kind === 'retire_requirement'
-          ? 'Would be retired if approved'
-          : 'Referenced only, no change';
-    rows.set(i.requirementKey, { key: i.requirementKey, title: rows.get(i.requirementKey)?.title ?? i.currentTitle, version: i.currentVersion, effect: `${effect}. ${i.changeSummary}` });
-  }
-  if (d.status === 'approved') for (const r of rows.values()) r.effect = r.effect?.replace(/^Would become (v[\d.]+) if approved/, 'Changed (see scope change)');
-  return (
-    <Card title="Related approved requirements">
-      {rows.size ? (
-        <table className="table">
-          <thead><tr><th>Requirement</th><th>Title</th><th>Approved version</th><th>Effect of this request</th></tr></thead>
-          <tbody>
-            {[...rows.values()].map((r) => (
-              <tr key={r.key}>
-                <td><Link to={`${ctx.base}/requirements/${r.key}`}>{r.key}</Link></td>
-                <td>{r.title}</td>
-                <td>{r.version}</td>
-                <td className="small">{r.effect ?? <span className="muted">Not yet assessed</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <Empty>{d.isNewScope ? 'New scope: no existing requirement is linked.' : 'No related requirements linked yet.'}</Empty>
-      )}
-    </Card>
   );
 }
 
@@ -229,16 +405,18 @@ function SpecialistInput({ d, reload }: { d: any; reload: () => Promise<void> })
  * it is an explicit step because saving cancels the approval cycle.
  */
 function AssessmentPanel({ d, reload }: { d: any; reload: () => Promise<void> }) {
-  const [revising, setRevising] = useState(false);
-  if (d.status !== 'awaiting_client_approval' || revising) return <AssessmentEditor d={d} reload={reload} />;
+  const [editing, setEditing] = useState(!d.assessment);
+  if (editing) return <AssessmentEditor d={d} reload={reload} />;
+  const frozen = d.status === 'awaiting_client_approval';
   return (
-    <>
-      <div className="banner banner-warn">
-        This assessment is frozen while clients review it. Revising it cancels the current approval cycle and needs a new decision and new approvals.
-        <button className="btn btn-small" onClick={() => setRevising(true)}>Revise assessment</button>
-      </div>
-      <AssessmentView d={d} />
-    </>
+    <div className={`banner ${frozen ? 'banner-warn' : 'banner-neutral'}`}>
+      <span style={{ flex: 1, minWidth: 220 }}>
+        {frozen
+          ? 'This assessment is frozen while clients review it. Revising it cancels the current approval cycle and needs a new decision and new approvals.'
+          : 'The saved assessment is shown above. Revising it saves a new revision and never changes approved scope.'}
+      </span>
+      <button className="btn btn-small" onClick={() => setEditing(true)}>Revise assessment</button>
+    </div>
   );
 }
 
@@ -250,60 +428,6 @@ const KIND_LABEL: Record<string, string> = {
   add_deliverable: 'Add deliverable',
   change_deliverable_date: 'Change deliverable due date',
 };
-
-function ProposalItems({ items }: { items: any[] }) {
-  const ctx = useProject();
-  if (!items.length) return <p className="muted">No proposed scope changes recorded.</p>;
-  return (
-    <ul className="list proposal">
-      {items.map((i) => (
-        <li key={i.id ?? i.position}>
-          <strong>{KIND_LABEL[i.kind]}</strong>{' '}
-          {i.requirementKey && <Link to={`${ctx.base}/requirements/${i.requirementKey}`}>{i.requirementKey}</Link>}
-          {i.deliverableKey && <> {i.deliverableKey} {i.deliverableName}</>}
-          {i.kind === 'modify_requirement' && <> {i.baseVersion} → {i.proposedVersion}</>}
-          {i.kind === 'add_requirement' && <> “{i.proposedTitle}” (new, v1.0)</>}
-          {i.kind === 'add_deliverable' && <> “{i.proposedName}”, owner {i.proposedOwnerName}, due {fmtDate(i.proposedDueDate)}</>}
-          {i.kind === 'change_deliverable_date' && <> {fmtDate(i.baseDueDate)} → {fmtDate(i.proposedDueDate)}</>}
-          <div className="small muted">{i.changeSummary}</div>
-          {i.stale && <div className="small field-error">Stale: approved scope moved to {i.currentVersion} after this proposal.</div>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function AssessmentView({ d }: { d: any }) {
-  const a = d.assessment;
-  return (
-    <Card title="Impact assessment" note={a ? `Last saved ${fmtDate(a.assessedAt)} by ${a.assessedBy}` : undefined}>
-      {a ? (
-        <>
-          <dl className="kv">
-            <dt>Scope impact</dt><dd className="pre">{a.scopeImpact}</dd>
-            <dt>Timeline impact</dt><dd className="pre"><span className={`tag tag-${a.timelineBasis}`}>{a.timelineBasis === 'confirmed' ? 'Confirmed' : a.timelineBasis === 'none' ? 'No impact' : 'Estimate'}</span> {a.timelineImpact}</dd>
-            <dt>Estimated effort</dt><dd>{a.effortHours === null ? 'Unknown (not estimated)' : `${a.effortHours} hours`}</dd>
-            {a.estimateBasis && (<><dt>Estimate basis</dt><dd>{a.estimateBasis}</dd></>)}
-            {a.dependencies && (<><dt>Dependencies</dt><dd>{a.dependencies}</dd></>)}
-            {a.openRisks && (<><dt>Open risks</dt><dd>{a.openRisks}</dd></>)}
-            {a.internalNotes && (<><dt>Internal notes</dt><dd className="internal">{a.internalNotes}</dd></>)}
-          </dl>
-          <h3>Proposed changes</h3>
-          <ProposalItems items={a.items} />
-          {a.affected.length > 0 && (
-            <>
-              <h3>Affected work and stakeholders</h3>
-              <ul className="tags">{a.affected.map((x: any) => <li key={`${x.type}${x.id}`} className="tag">{x.label}</li>)}</ul>
-            </>
-          )}
-          <p className="small muted">Revision {a.revision}. Saving an assessment never changes approved scope.</p>
-        </>
-      ) : (
-        <Empty>Not yet assessed.</Empty>
-      )}
-    </Card>
-  );
-}
 
 interface ItemDraft {
   kind: string;
@@ -398,7 +522,7 @@ function AssessmentEditor({ d, reload }: { d: any; reload: () => Promise<void> }
   const fe = m.fieldError;
 
   return (
-    <Card title="Impact assessment" note={a ? `Last saved ${fmtDate(a.assessedAt)} by ${a.assessedBy} · revision ${a.revision}` : 'Not yet assessed'}>
+    <Card id="assessment" title={a ? 'Revise impact assessment' : 'Impact assessment'} note={a ? `Last saved ${fmtDate(a.assessedAt)} by ${a.assessedBy} · revision ${a.revision}` : 'Not yet assessed'}>
       <form onSubmit={save} noValidate>
         <FormError error={m.error} />
         {m.error?.code === 'stale_edit' && <button type="button" className="btn btn-small" onClick={() => reload()}>Reload latest assessment</button>}
@@ -569,9 +693,8 @@ function DecisionHistory({ d }: { d: any }) {
               <ul className="approvals">
                 {x.approvals.map((a: any) => (
                   <li key={a.id}>
-                    {a.approverName}: <Pill status={a.response === 'approved' ? 'approved_response' : a.response === 'pending' ? 'pending' : a.response} label={a.response === 'pending' ? 'Not yet responded' : undefined} tone={a.response === 'pending' ? 'gray' : undefined} />
-                    {a.respondedAt && <span className="small muted"> {fmtDate(a.respondedAt)}</span>}
-                    {a.comment && <span className="small"> — “{a.comment}”</span>}
+                    {a.approverName}: <ApprovalPill a={a} />
+                    {a.comment && <span className="small"> “{a.comment}”</span>}
                   </li>
                 ))}
               </ul>

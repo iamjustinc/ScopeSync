@@ -122,8 +122,20 @@ export async function submitRequest(actor: SessionUser, project: ProjectContext,
           requirementIds: 'Unknown requirement.',
         });
     }
-    const seq = await nextSeq(db, 'client_requests', project.id);
     const at = now();
+    // Idempotency: an identical open request from the same person within two minutes is a
+    // double click or a client retry. Return the existing record instead of creating another.
+    await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`submit-request:${project.id}:${actor.id}`]);
+    const duplicate = await one<RequestRow>(
+      db,
+      `SELECT * FROM client_requests
+        WHERE project_id = $1 AND submitted_by = $2 AND requested_change = $3 AND reason = $4
+          AND status = 'pending' AND submitted_at > $5
+        ORDER BY id DESC LIMIT 1`,
+      [project.id, actor.id, input.requestedChange, input.reason, new Date(at.getTime() - 2 * 60 * 1000)],
+    );
+    if (duplicate) return { key: requestKey(duplicate), status: duplicate.status, submittedAt: duplicate.submitted_at, duplicate: true };
+    const seq = await nextSeq(db, 'client_requests', project.id);
     const title = input.title || deriveTitle(input.requestedChange);
     const row = (await one<RequestRow>(
       db,
@@ -147,7 +159,7 @@ export async function submitRequest(actor: SessionUser, project: ProjectContext,
       summary: `${actor.name} submitted ${key}: ${title}.`,
       actorId: actor.id,
     });
-    return { key, status: row.status, submittedAt: row.submitted_at };
+    return { key, status: row.status, submittedAt: row.submitted_at, duplicate: false };
   });
 }
 
