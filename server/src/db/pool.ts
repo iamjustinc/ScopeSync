@@ -15,7 +15,15 @@ export function getPool(): pg.Pool {
   if (!pool) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error('DATABASE_URL is not set');
-    pool = new pg.Pool({ connectionString, max: 10 });
+    // On Vercel many short-lived instances share one database: keep each instance's pool
+    // small and release idle connections quickly. Locally a larger, longer-lived pool is fine.
+    const serverless = !!process.env.VERCEL;
+    pool = new pg.Pool({
+      connectionString,
+      max: Number(process.env.PG_POOL_MAX ?? (serverless ? 5 : 10)),
+      idleTimeoutMillis: serverless ? 5_000 : 10_000,
+      connectionTimeoutMillis: 15_000,
+    });
     // An idle connection can be closed by the database (restart, failover, sleep/wake). Without
     // a listener that event is an uncaught exception and stops the server; with one, the pool
     // discards the dead connection and opens a new one on the next query.

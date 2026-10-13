@@ -106,6 +106,49 @@ correspond to CR-001…CR-006 above, in the same order.
 2. Sign in as **Laura Kim** → approve CR-005. REQ-005 becomes v1.2, D-03 moves to Nov 18, D-05 is added and SC-003 is created.
 3. Report (period Sep 1–30, status as of Sep 30) still shows CR-005 as Awaiting Client Approval; with no as-of date it shows Approved.
 
+## Hosting on Vercel
+
+The repository deploys to Vercel as it is: `vercel.json` sets the build command to
+`npm run vercel-build`, which writes `.vercel/output` (Vercel's Build Output API):
+
+- the Vite build as static files, served by Vercel's CDN (Express does not serve assets there);
+- the Express API bundled into one function that receives every `/api/*` request;
+- routing: `/api/*` first, then real files, then `index.html` for client-side routes. A
+  missing file under `/assets/` is a 404, not the app shell.
+
+Local running (`npm run dev`, `npm start`) is unchanged and does not use any of this.
+
+**Environment variables to set in Vercel (Production, and Preview if you use it):**
+
+| Name | Required | Value |
+|---|---|---|
+| `DATABASE_URL` | Yes | Connection string of a hosted PostgreSQL database with SSL (for example Neon through Vercel Storage, which adds it for you). Never the local database. |
+| `SESSION_SECRET` | Yes | A random string of at least 32 characters, for example from `openssl rand -hex 32`. |
+| `DEMO_MODE` | Optional | `true` lists the fictional demo accounts and their shared password on the login page. Leave unset on anything that is not a demo. |
+| `SEED_PASSWORD` | Optional | Password given to the seeded demo accounts (default `scopesync-demo`). Must be the same at seed time and at run time for the login page hint to be right. |
+| `SEED_DEMO_ON_DEPLOY` | Optional | `true` loads the demo dataset during a deployment, only if the database is empty. It never deletes anything. |
+| `DATABASE_URL_UNPOOLED` | Optional | If present (Neon adds it), migrations use it instead of the pooled URL. |
+
+`NODE_ENV=production` and `VERCEL=1` are set by the platform. In production the session
+cookie is `Secure`, `HttpOnly` and `SameSite=Lax`. Until `DATABASE_URL` and `SESSION_SECRET`
+exist, every `/api` request answers 503 naming the missing setting (names only).
+
+**Database.** Each deployment applies pending migrations when `DATABASE_URL` is available
+to the build. To manage hosted demo data from your computer, put the hosted connection
+string in a git-ignored `.env.hosted` file as `HOSTED_DATABASE_URL=...`, then:
+
+```bash
+npm run hosted:db -- status              # counts only
+npm run hosted:db -- seed                # load demo data if empty
+npm run hosted:db -- reset --confirm     # delete everything and reload the demo data
+```
+
+These commands refuse to run against localhost or against the local `DATABASE_URL`.
+
+**Checking a build before pushing:** `npm run vercel-build && npm run vercel:local` serves the
+build output with the same routing on http://localhost:3301, and
+`E2E_TARGET=vercel npm run test:e2e` runs the browser tests against it.
+
 ## Interface
 
 Design tokens (palette, spacing scale, radii, type) live at the top of `client/src/styles.css`;
