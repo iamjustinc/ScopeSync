@@ -1,5 +1,9 @@
 # ScopeSync demo walkthrough
 
+**Presenting with slides?** Use [DEMO-SCRIPT.md](DEMO-SCRIPT.md): the word-for-word script for
+the seven-slide deck. This file is the longer reference walkthrough, plus startup, reset and
+recovery.
+
 A 6-minute walkthrough of the first release using the fictional **Acme CRM Implementation**
 project. Everything below was rehearsed from the starting state on Oct 12, 2026, with a
 separate browser session per person. The startup commands were also run from a cold start
@@ -61,13 +65,15 @@ demo password. Every demo account uses the same password.
 
 | Window | Person | Email | Password | Role |
 |---|---|---|---|---|
-| A | Maya Chen | `maya.chen@northbridge.example` | `scopesync-demo` | Project Manager |
-| B | Priya Nair | `priya.nair@acme.example` | `scopesync-demo` | Client Stakeholder, approver on CR-005 |
-| C (first) | Laura Kim | `laura.kim@acme.example` | `scopesync-demo` | Client Stakeholder, approver on CR-005 |
-| C (step 10) | Daniel Ortiz | `daniel.ortiz@northbridge.example` | `scopesync-demo` | Implementation Specialist |
+| A | Maya Chen | `test@gmail.com` | `password` | Project Manager |
+| B | Priya Nair | `test+priya@gmail.com` | `password` | Client Stakeholder, approver on CR-005 |
+| C (first) | Laura Kim | `test+laura@gmail.com` | `password` | Client Stakeholder, approver on CR-005 |
+| C (step 10) | Daniel Ortiz | `test+specialist@gmail.com` | `password` | Implementation Specialist |
 
-These are fictional local accounts created by the reset command. They exist only in the
-database on this machine.
+These are fictional demo identities, used only as sign-in names: the application never sends
+email. Each is a separate account with its own role. Other demo accounts follow the same
+pattern (`test+sam@gmail.com`, `test+tom@gmail.com`, `test+marcus@gmail.com`, ...), all with
+the password `password`. A reset recreates them with these details.
 
 In each window open **Acme CRM Implementation**.
 

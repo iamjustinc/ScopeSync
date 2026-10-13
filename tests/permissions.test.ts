@@ -15,18 +15,18 @@ describe('authentication', () => {
     const bad = await request(getApp())
       .post('/api/auth/login')
       .set('X-Requested-With', 'ScopeSync')
-      .send({ email: 'maya.chen@northbridge.example', password: 'wrong' });
+      .send({ email: 'test@gmail.com', password: 'wrong' });
     expect(bad.status).toBe(401);
   });
 
   it('requires the app header on mutations (CSRF guard)', async () => {
-    const res = await request(getApp()).post('/api/auth/login').send({ email: 'maya.chen@northbridge.example', password: 'scopesync-demo' });
+    const res = await request(getApp()).post('/api/auth/login').send({ email: 'test@gmail.com', password: 'password' });
     expect(res.status).toBe(403);
   });
 
   it('logs in, reports the user, and logs out', async () => {
     const agent = request.agent(getApp());
-    await agent.post('/api/auth/login').set('X-Requested-With', 'ScopeSync').send({ email: 'priya.nair@acme.example', password: 'scopesync-demo' }).expect(200);
+    await agent.post('/api/auth/login').set('X-Requested-With', 'ScopeSync').send({ email: 'test+priya@gmail.com', password: 'password' }).expect(200);
     const me = await agent.get('/api/auth/me');
     expect(me.body.user).toMatchObject({ name: 'Priya Nair', orgRole: 'client' });
     await agent.post('/api/auth/logout').set('X-Requested-With', 'ScopeSync').expect(200);
@@ -95,9 +95,9 @@ describe('role permissions (server-side)', () => {
     const missing = await maya.post('/api/projects', { name: '', clientOrgId: 0 });
     expect(missing.status).toBe(400);
     expect(Object.keys(missing.body.error.fields)).toEqual(expect.arrayContaining(['name', 'clientOrgId']));
-    const danielId = await id('users', `email LIKE 'daniel%'`);
-    const priyaId = await id('users', `email LIKE 'priya%'`);
-    const borealisClient = await id('users', `email LIKE 'grace%'`);
+    const danielId = await id('users', `name LIKE 'Daniel%'`);
+    const priyaId = await id('users', `name LIKE 'Priya%'`);
+    const borealisClient = await id('users', `name LIKE 'Grace%'`);
     expect((await maya.post('/api/projects', { name: 'X', clientOrgId: 2, members: [{ userId: danielId, role: 'client' }] })).status).toBe(400);
     expect((await maya.post('/api/projects', { name: 'X', clientOrgId: 2, members: [{ userId: borealisClient, role: 'client' }] })).status).toBe(400);
     const ok = await maya.post('/api/projects', { name: 'Acme Customer Portal Phase 2', clientOrgId: 2, members: [{ userId: priyaId, role: 'client' }] });
@@ -109,12 +109,12 @@ describe('role permissions (server-side)', () => {
 
   it('only managers manage members, and an open approver cannot be removed', async () => {
     const daniel = await login('daniel');
-    const marcusId = await id('users', `email LIKE 'marcus%'`);
+    const marcusId = await id('users', `name LIKE 'Marcus%'`);
     expect((await daniel.del(`${P1}/members/${marcusId}`)).status).toBe(403);
     const maya = await login('maya');
-    const lauraId = await id('users', `email LIKE 'laura%'`);
+    const lauraId = await id('users', `name LIKE 'Laura%'`);
     expect((await maya.del(`${P1}/members/${lauraId}`)).status).toBe(409);
-    const mayaId = await id('users', `email LIKE 'maya%'`);
+    const mayaId = await id('users', `name LIKE 'Maya%'`);
     expect((await maya.patch(`${P1}/members/${mayaId}`, { role: 'specialist' })).status).toBe(409);
   });
 

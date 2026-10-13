@@ -22,6 +22,7 @@
     "check:contrast": "node scripts/check-contrast.mjs",
     "verify:release": "npm run build && node scripts/verify-release.mjs",
     "demo:reset": "node scripts/demo-reset.mjs",
+    "demo:credentials": "tsx --env-file-if-exists=.env server/src/seed/run.ts --sync-credentials",
     "vercel-build": "node scripts/vercel-build.mjs",
     "vercel:local": "node scripts/vercel-local.mjs",
     "hosted:db": "node scripts/hosted-db.mjs"

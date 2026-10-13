@@ -85,6 +85,8 @@ if (process.env.VERCEL && dbUrl) {
   if (process.env.SEED_DEMO_ON_DEPLOY === 'true') {
     console.log('SEED_DEMO_ON_DEPLOY=true: loading demo data if the database is empty...');
     run('npx', ['tsx', 'server/src/seed/run.ts'], { ...env, ALLOW_DEMO_SEED: 'true' });
+    // A demo database keeps its accounts on the current demo sign-in details (in place).
+    run('npx', ['tsx', 'server/src/seed/run.ts', '--sync-credentials'], { ...env, ALLOW_DEMO_SEED: 'true' });
   }
 } else if (process.env.VERCEL) {
   console.warn('DATABASE_URL is not set for this build: migrations were skipped and the API will answer 503 until it is configured.');

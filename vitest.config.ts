@@ -14,7 +14,7 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
       SESSION_SECRET: 'test-session-secret-test-session-secret',
       DEMO_MODE: 'true',
-      SEED_PASSWORD: 'scopesync-demo',
+      SEED_PASSWORD: 'password',
       NODE_ENV: 'test',
     },
   },

@@ -68,21 +68,28 @@ run on start). Do not load demo data in production: `db:seed` refuses when `NODE
 
 ## Demo accounts (fictional)
 
-All seeded accounts use the password in `SEED_PASSWORD` (default `scopesync-demo`). With
-`DEMO_MODE=true` the login page lists them under **Continue with demo access**; picking one fills the
-form and performs a normal sign-in. It is not a role switcher, and each account sees only its own
-projects and permissions.
+Seeded accounts are sign-in identities only (the application never sends email). All use the
+password in `SEED_PASSWORD` (default `password`). With `DEMO_MODE=true` the login page lists
+them under **Continue with demo access**; picking one fills the form and performs a normal
+sign-in. It is not a role switcher: each is a separate account that sees only its own projects
+and permissions.
 
-| Account | Role on Acme CRM Implementation (PRJ-001) |
-|---|---|
-| maya.chen@northbridge.example | Project Manager (also manages PRJ-002) |
-| daniel.ortiz@northbridge.example | Implementation Specialist (also on PRJ-003) |
-| sam.rivera@northbridge.example | Implementation Specialist |
-| tom.becker@northbridge.example | Account Manager |
-| priya.nair@acme.example | Client Stakeholder, required approver on CR-005 |
-| laura.kim@acme.example | Client Stakeholder, required approver on CR-005 |
-| marcus.lee@acme.example | Client Stakeholder, not an approver |
-| jonas.weber@northbridge.example / ravi.patel@kestrel.example | Kestrel project only (isolation checks) |
+| Sign in as | Person | Role on Acme CRM Implementation (PRJ-001) |
+|---|---|---|
+| `test@gmail.com` | Maya Chen | Project Manager (also manages PRJ-002) |
+| `test+specialist@gmail.com` | Daniel Ortiz | Implementation Specialist (also on PRJ-003) |
+| `test+priya@gmail.com` | Priya Nair | Client Stakeholder, required approver on CR-005 |
+| `test+laura@gmail.com` | Laura Kim | Client Stakeholder, required approver on CR-005 |
+| `test+sam@gmail.com` | Sam Rivera | Implementation Specialist |
+| `test+tom@gmail.com` | Tom Becker | Account Manager |
+| `test+marcus@gmail.com` | Marcus Lee | Client Stakeholder, not an approver |
+| `test+jonas@gmail.com`, `test+ravi@gmail.com` | Jonas Weber, Ravi Patel | Kestrel project only (isolation checks) |
+| `test+aisha@gmail.com`, `test+grace@gmail.com`, `test+elena@gmail.com`, `test+owen@gmail.com` | | Other sample projects |
+
+An existing demo database is moved to these details without a reset by
+`npm run demo:credentials` (hosted: every deployment with `SEED_DEMO_ON_DEPLOY=true`). It
+changes only each demo account's email and password hash; ids, memberships, approvals and
+history are untouched.
 
 ### Seed timeline
 
@@ -125,7 +132,7 @@ Local running (`npm run dev`, `npm start`) is unchanged and does not use any of 
 | `DATABASE_URL` | Yes | Connection string of a hosted PostgreSQL database with SSL (for example Neon through Vercel Storage, which adds it for you). Never the local database. |
 | `SESSION_SECRET` | Yes | A random string of at least 32 characters, for example from `openssl rand -hex 32`. |
 | `DEMO_MODE` | Optional | `true` lists the fictional demo accounts and their shared password on the login page. Leave unset on anything that is not a demo. |
-| `SEED_PASSWORD` | Optional | Password given to the seeded demo accounts (default `scopesync-demo`). Must be the same at seed time and at run time for the login page hint to be right. |
+| `SEED_PASSWORD` | Optional | Password given to the seeded demo accounts (default `password`). Must be the same at seed time and at run time for the login page hint to be right. |
 | `SEED_DEMO_ON_DEPLOY` | Optional | `true` loads the demo dataset during a deployment, only if the database is empty. |
 | `RESET_DEMO_ON_DEPLOY` | Optional | Set to today's date in UTC (`YYYY-MM-DD`) and redeploy Production to delete the hosted data and reload the demo dataset. Any other value, or the same value on a later day, does nothing. Remove it afterwards. |
 | `DATABASE_URL_UNPOOLED` | Optional | If present (Neon adds it), migrations use it instead of the pooled URL. |

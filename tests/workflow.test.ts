@@ -202,7 +202,7 @@ describe('decisions', () => {
   it('approvers must be client members of the project', async () => {
     const key = await proposeModify(3, 'Seven pipeline stages.');
     const maya = await login('maya');
-    const danielId = (await one(getPool(), `SELECT id FROM users WHERE email LIKE 'daniel%'`)).id;
+    const danielId = (await one(getPool(), `SELECT id FROM users WHERE name LIKE 'Daniel%'`)).id;
     const r = await maya.post(`${P1}/requests/${key}/decision`, { outcome: 'accept', reason: 'ok', approverIds: [danielId], assessmentRevision: 1 });
     expect(r.status).toBe(400);
   });
@@ -279,7 +279,7 @@ describe('stale proposals cannot overwrite newer approved scope', () => {
     // CR-007 proposes REQ-005 based on v1.1, accepted, awaiting Priya.
     const key = await proposeModify(5, 'Competing edit to REQ-005.');
     const maya = await login('maya');
-    const priyaId = (await one(getPool(), `SELECT id FROM users WHERE email LIKE 'priya%'`)).id;
+    const priyaId = (await one(getPool(), `SELECT id FROM users WHERE name LIKE 'Priya%'`)).id;
     const acc = await maya.post(`${P1}/requests/${key}/decision`, { outcome: 'accept', reason: 'ok', approverIds: [priyaId], assessmentRevision: 1 });
     expect(acc.status).toBe(201);
     const staleDecision = (await maya.get(`${P1}/requests/${key}`)).body.openCycle.id;
@@ -315,7 +315,7 @@ describe('add and retire through the change workflow', () => {
     const maya = await login('maya');
     const sub = await priya.post(`${P1}/requests`, { requestedChange: 'Add mobile app access and drop the legacy training scope', reason: 'Field sales', isNewScope: true });
     const key = sub.body.key;
-    const mayaId = (await one(getPool(), `SELECT id FROM users WHERE email LIKE 'maya%'`)).id;
+    const mayaId = (await one(getPool(), `SELECT id FROM users WHERE name LIKE 'Maya%'`)).id;
     await maya.post(`${P1}/requests/${key}/assessment`, {
       expectedRevision: 0,
       scopeImpact: 'New requirement; retire REQ-007.',
@@ -346,8 +346,8 @@ describe('approved scope baseline', () => {
   it('records a complete draft once, with completeness checks', async () => {
     const maya = await login('maya');
     const P2 = '/api/projects/PRJ-002';
-    const samId = (await one(getPool(), `SELECT id FROM users WHERE email LIKE 'sam%'`)).id;
-    const graceId = (await one(getPool(), `SELECT id FROM users WHERE email LIKE 'grace%'`)).id;
+    const samId = (await one(getPool(), `SELECT id FROM users WHERE name LIKE 'Sam%'`)).id;
+    const graceId = (await one(getPool(), `SELECT id FROM users WHERE name LIKE 'Grace%'`)).id;
     const incomplete = await maya.post(`${P2}/scope/record`, {
       requirements: [{ title: 'Booking', description: '', ownerId: graceId }],
       deliverables: [{ name: 'Portal', ownerId: samId, dueDate: '2026-02-30' }],

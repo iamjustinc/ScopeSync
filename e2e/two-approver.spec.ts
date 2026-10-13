@@ -9,7 +9,7 @@ async function signIn(browser: Browser, email: string): Promise<Page> {
   const page = await ctx.newPage();
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('scopesync-demo');
+  await page.getByLabel('Password').fill('password');
   await page.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
   return page;
@@ -24,10 +24,10 @@ async function currentVersionOf(page: Page, req: string) {
 }
 
 test('client request → specialist input → assessment → two client approvals → one new version', async ({ browser }) => {
-  const laura = await signIn(browser, 'laura.kim@acme.example');
-  const priya = await signIn(browser, 'priya.nair@acme.example');
-  const maya = await signIn(browser, 'maya.chen@northbridge.example');
-  const daniel = await signIn(browser, 'daniel.ortiz@northbridge.example');
+  const laura = await signIn(browser, 'test+laura@gmail.com');
+  const priya = await signIn(browser, 'test+priya@gmail.com');
+  const maya = await signIn(browser, 'test@gmail.com');
+  const daniel = await signIn(browser, 'test+specialist@gmail.com');
 
   // 1. Client submits a request with a reason.
   await laura.goto(`${P}/requests/new`);
@@ -76,7 +76,7 @@ test('client request → specialist input → assessment → two client approval
   await expect(priya.getByText('6 hours including probability updates')).toHaveCount(0);
 
   // An unlisted client cannot respond.
-  const marcus = await signIn(browser, 'marcus.lee@acme.example');
+  const marcus = await signIn(browser, 'test+marcus@gmail.com');
   await marcus.goto(`${P}/approvals/CR-007`);
   await expect(marcus.getByText('Only the client approvers listed above can respond.')).toBeVisible();
   await expect(marcus.getByRole('button', { name: 'Approve' })).toHaveCount(0);
@@ -111,8 +111,8 @@ test('client request → specialist input → assessment → two client approval
 });
 
 test('issue clarification and a blocker update the records', async ({ browser }) => {
-  const priya = await signIn(browser, 'priya.nair@acme.example');
-  const daniel = await signIn(browser, 'daniel.ortiz@northbridge.example');
+  const priya = await signIn(browser, 'test+priya@gmail.com');
+  const daniel = await signIn(browser, 'test+specialist@gmail.com');
 
   await priya.goto(`${P}/issues?issue=ISS-003`);
   await priya.getByLabel('Add to the discussion').fill('Acme uses fiscal quarters starting in February.');
@@ -144,13 +144,13 @@ test('a role switch is not possible without signing in, and other projects stay 
   const anon = await ctx.newPage();
   await anon.goto(`${P}/dashboard`);
   await expect(anon).toHaveURL(/\/login$/);
-  const ravi = await signIn(browser, 'ravi.patel@kestrel.example');
+  const ravi = await signIn(browser, 'test+ravi@gmail.com');
   await ravi.goto(`${P}/dashboard`);
   await expect(ravi.getByText('This record does not exist or you do not have access to it.')).toBeVisible();
 });
 
 test('keyboard: skip link, focus moves to the first invalid field, small-screen menu', async ({ browser }) => {
-  const maya = await signIn(browser, 'maya.chen@northbridge.example');
+  const maya = await signIn(browser, 'test@gmail.com');
   await maya.goto(`${P}/requests/new`);
   await expect(maya.getByRole('heading', { name: 'Submit Client Request' })).toBeVisible();
 

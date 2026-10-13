@@ -60,7 +60,7 @@ authRouter.get('/demo-accounts', async (_req, res) => {
     `SELECT u.email, u.name, u.title, o.name AS org,
             (SELECT string_agg(DISTINCT m.role, ',') FROM project_memberships m WHERE m.user_id = u.id) AS roles
        FROM users u JOIN organizations o ON o.id = u.organization_id
-      WHERE u.email LIKE '%.example' ORDER BY o.kind DESC, u.name`,
+      WHERE u.is_demo ORDER BY o.kind DESC, u.name`,
   );
   res.json({ accounts, password: demoPassword() });
 });

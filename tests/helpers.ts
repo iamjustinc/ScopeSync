@@ -30,16 +30,16 @@ export async function resetDb() {
 }
 
 export const EMAIL = {
-  maya: 'maya.chen@northbridge.example',
-  jonas: 'jonas.weber@northbridge.example',
-  daniel: 'daniel.ortiz@northbridge.example',
-  sam: 'sam.rivera@northbridge.example',
-  tom: 'tom.becker@northbridge.example',
-  priya: 'priya.nair@acme.example',
-  laura: 'laura.kim@acme.example',
-  marcus: 'marcus.lee@acme.example',
-  ravi: 'ravi.patel@kestrel.example',
-  grace: 'grace.holt@borealis.example',
+  maya: 'test@gmail.com',
+  jonas: 'test+jonas@gmail.com',
+  daniel: 'test+specialist@gmail.com',
+  sam: 'test+sam@gmail.com',
+  tom: 'test+tom@gmail.com',
+  priya: 'test+priya@gmail.com',
+  laura: 'test+laura@gmail.com',
+  marcus: 'test+marcus@gmail.com',
+  ravi: 'test+ravi@gmail.com',
+  grace: 'test+grace@gmail.com',
 } as const;
 export type Who = keyof typeof EMAIL;
 
@@ -57,7 +57,7 @@ export async function login(who: Who): Promise<Client> {
   const res = await agent
     .post('/api/auth/login')
     .set('X-Requested-With', 'ScopeSync')
-    .send({ email: EMAIL[who], password: 'scopesync-demo' });
+    .send({ email: EMAIL[who], password: 'password' });
   if (res.status !== 200) throw new Error(`login failed for ${who}: ${res.status} ${JSON.stringify(res.body)}`);
   const h = (t: request.Test) => t.set('X-Requested-With', 'ScopeSync');
   return {

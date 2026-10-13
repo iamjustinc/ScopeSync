@@ -107,3 +107,42 @@ describe('date rules', () => {
     expect((await maya.get(`${P1}/report?from=2026-09-01&to=2026-09-30&asOf=${today}`)).status).toBe(200);
   });
 });
+
+describe('demo sign-in details', () => {
+  it('seeds the simple demo identities, each a separate account with its own role', async () => {
+    const who = { maya: 'manager', priya: 'client', laura: 'client', daniel: 'specialist' } as const;
+    for (const [k, role] of Object.entries(who)) {
+      const s = await login(k as keyof typeof who);
+      expect((await s.get(P1)).body.role).toBe(role);
+    }
+    expect(await count(`users WHERE email = 'test@gmail.com'`)).toBe(1);
+    expect(await count(`users WHERE is_demo AND email LIKE 'test%@gmail.com'`)).toBe(await count('users'));
+    expect(await count(`users WHERE email LIKE '%.example'`)).toBe(0);
+  });
+
+  it('updates an existing database in place: same ids, memberships and history, new sign-in', async () => {
+    const { getPool, query } = await import('../server/src/db/pool.js');
+    const { syncDemoCredentials } = await import('../server/src/seed/seed.js');
+    const { default: request } = await import('supertest');
+    const { getApp } = await import('./helpers');
+    // put two accounts back on their previous details, as an older demo database would have them
+    await getPool().query(`UPDATE users SET email = 'maya.chen@northbridge.example', password_hash = 'x', is_demo = false WHERE email = 'test@gmail.com'`);
+    await getPool().query(`UPDATE users SET email = 'priya.nair@acme.example', password_hash = 'x' WHERE email = 'test+priya@gmail.com'`);
+    const snap = () => query(getPool(), `SELECT (SELECT json_agg(u ORDER BY id) FROM (SELECT id, name, organization_id, org_role FROM users) u) AS users,
+      (SELECT COUNT(*) FROM project_memberships) AS m, (SELECT COUNT(*) FROM client_approvals) AS a,
+      (SELECT COUNT(*) FROM requirement_versions) AS v, (SELECT COUNT(*) FROM audit_events) AS e, (SELECT COUNT(*) FROM client_requests) AS r`);
+    const before = JSON.stringify(await snap());
+
+    const res = await syncDemoCredentials();
+    expect(res).toEqual({ updated: await count('users'), missing: [] });
+    expect(JSON.stringify(await snap())).toBe(before);
+    expect((await syncDemoCredentials()).updated).toBe(await count('users')); // repeatable
+
+    const post = (email: string, password: string) => request(getApp()).post('/api/auth/login').set('X-Requested-With', 'ScopeSync').send({ email, password });
+    expect((await post('test@gmail.com', 'password')).status).toBe(200);
+    expect((await post('maya.chen@northbridge.example', 'password')).status).toBe(401); // old address no longer signs in
+    expect((await post('test@gmail.com', 'wrong')).status).toBe(401);
+    const priya = await login('priya');
+    expect((await priya.get(`${P1}/requests/CR-005`)).body.viewer.canRespond).toBe(true); // still a designated approver
+  });
+});

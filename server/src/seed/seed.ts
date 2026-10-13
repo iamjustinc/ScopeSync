@@ -29,23 +29,46 @@ const ORGS: Array<[string, OrgKind]> = [
   ['Summit Retail Group', 'client'],
 ];
 
-const USERS: Array<{ key: string; name: string; title: string; org: string; orgRole: SessionUser['orgRole']; email: string }> = [
-  { key: 'maya', name: 'Maya Chen', title: 'Implementation Manager', org: 'Northbridge Consulting', orgRole: 'provider_manager', email: 'maya.chen@northbridge.example' },
-  { key: 'jonas', name: 'Jonas Weber', title: 'Implementation Manager', org: 'Northbridge Consulting', orgRole: 'provider_manager', email: 'jonas.weber@northbridge.example' },
-  { key: 'aisha', name: 'Aisha Rahman', title: 'Implementation Manager', org: 'Northbridge Consulting', orgRole: 'provider_manager', email: 'aisha.rahman@northbridge.example' },
-  { key: 'daniel', name: 'Daniel Ortiz', title: 'Implementation Specialist', org: 'Northbridge Consulting', orgRole: 'provider_staff', email: 'daniel.ortiz@northbridge.example' },
-  { key: 'sam', name: 'Sam Rivera', title: 'Implementation Specialist', org: 'Northbridge Consulting', orgRole: 'provider_staff', email: 'sam.rivera@northbridge.example' },
-  { key: 'tom', name: 'Tom Becker', title: 'Account Manager', org: 'Northbridge Consulting', orgRole: 'provider_staff', email: 'tom.becker@northbridge.example' },
-  { key: 'priya', name: 'Priya Nair', title: 'VP Sales Operations', org: 'Acme Corporation', orgRole: 'client', email: 'priya.nair@acme.example' },
-  { key: 'laura', name: 'Laura Kim', title: 'IT Director', org: 'Acme Corporation', orgRole: 'client', email: 'laura.kim@acme.example' },
-  { key: 'marcus', name: 'Marcus Lee', title: 'Sales Operations Analyst', org: 'Acme Corporation', orgRole: 'client', email: 'marcus.lee@acme.example' },
-  { key: 'grace', name: 'Grace Holt', title: 'Digital Programs Lead', org: 'Borealis Health', orgRole: 'client', email: 'grace.holt@borealis.example' },
-  { key: 'ravi', name: 'Ravi Patel', title: 'Operations Director', org: 'Kestrel Logistics', orgRole: 'client', email: 'ravi.patel@kestrel.example' },
-  { key: 'elena', name: 'Elena Brooks', title: 'Member Services VP', org: 'Harbor Credit Union', orgRole: 'client', email: 'elena.brooks@harbor.example' },
-  { key: 'owen', name: 'Owen Fischer', title: 'Retail Systems Lead', org: 'Summit Retail Group', orgRole: 'client', email: 'owen.fischer@summit.example' },
+const USERS: Array<{ key: string; name: string; title: string; org: string; orgRole: SessionUser['orgRole']; email: string; legacyEmail: string }> = [
+  { key: 'maya', name: 'Maya Chen', title: 'Implementation Manager', org: 'Northbridge Consulting', orgRole: 'provider_manager', email: 'test@gmail.com', legacyEmail: 'maya.chen@northbridge.example' },
+  { key: 'jonas', name: 'Jonas Weber', title: 'Implementation Manager', org: 'Northbridge Consulting', orgRole: 'provider_manager', email: 'test+jonas@gmail.com', legacyEmail: 'jonas.weber@northbridge.example' },
+  { key: 'aisha', name: 'Aisha Rahman', title: 'Implementation Manager', org: 'Northbridge Consulting', orgRole: 'provider_manager', email: 'test+aisha@gmail.com', legacyEmail: 'aisha.rahman@northbridge.example' },
+  { key: 'daniel', name: 'Daniel Ortiz', title: 'Implementation Specialist', org: 'Northbridge Consulting', orgRole: 'provider_staff', email: 'test+specialist@gmail.com', legacyEmail: 'daniel.ortiz@northbridge.example' },
+  { key: 'sam', name: 'Sam Rivera', title: 'Implementation Specialist', org: 'Northbridge Consulting', orgRole: 'provider_staff', email: 'test+sam@gmail.com', legacyEmail: 'sam.rivera@northbridge.example' },
+  { key: 'tom', name: 'Tom Becker', title: 'Account Manager', org: 'Northbridge Consulting', orgRole: 'provider_staff', email: 'test+tom@gmail.com', legacyEmail: 'tom.becker@northbridge.example' },
+  { key: 'priya', name: 'Priya Nair', title: 'VP Sales Operations', org: 'Acme Corporation', orgRole: 'client', email: 'test+priya@gmail.com', legacyEmail: 'priya.nair@acme.example' },
+  { key: 'laura', name: 'Laura Kim', title: 'IT Director', org: 'Acme Corporation', orgRole: 'client', email: 'test+laura@gmail.com', legacyEmail: 'laura.kim@acme.example' },
+  { key: 'marcus', name: 'Marcus Lee', title: 'Sales Operations Analyst', org: 'Acme Corporation', orgRole: 'client', email: 'test+marcus@gmail.com', legacyEmail: 'marcus.lee@acme.example' },
+  { key: 'grace', name: 'Grace Holt', title: 'Digital Programs Lead', org: 'Borealis Health', orgRole: 'client', email: 'test+grace@gmail.com', legacyEmail: 'grace.holt@borealis.example' },
+  { key: 'ravi', name: 'Ravi Patel', title: 'Operations Director', org: 'Kestrel Logistics', orgRole: 'client', email: 'test+ravi@gmail.com', legacyEmail: 'ravi.patel@kestrel.example' },
+  { key: 'elena', name: 'Elena Brooks', title: 'Member Services VP', org: 'Harbor Credit Union', orgRole: 'client', email: 'test+elena@gmail.com', legacyEmail: 'elena.brooks@harbor.example' },
+  { key: 'owen', name: 'Owen Fischer', title: 'Retail Systems Lead', org: 'Summit Retail Group', orgRole: 'client', email: 'test+owen@gmail.com', legacyEmail: 'owen.fischer@summit.example' },
 ];
 
 const hashCache = new Map<string, string>();
+
+/**
+ * Brings the demo accounts of an EXISTING database to the current sign-in details without
+ * touching anything else: each account is found by its current or previous address and only
+ * its email, password hash and demo flag are updated. Ids, memberships, approvals and history
+ * are untouched, and existing sessions stay valid. Safe to run repeatedly.
+ */
+export async function syncDemoCredentials(): Promise<{ updated: number; missing: string[] }> {
+  const db = getPool();
+  const hash = await hashPassword(demoPassword());
+  let updated = 0;
+  const missing: string[] = [];
+  for (const u of USERS) {
+    const res = await db.query(
+      `UPDATE users SET email = $1, password_hash = $2, is_demo = true
+        WHERE id = (SELECT id FROM users WHERE email IN ($1, $3) ORDER BY (email = $1) DESC LIMIT 1)`,
+      [u.email, hash, u.legacyEmail],
+    );
+    if (res.rowCount) updated += 1;
+    else missing.push(u.name);
+  }
+  return { updated, missing };
+}
 
 export async function seed(opts: { password?: string } = {}) {
   const db = getPool();
@@ -61,8 +84,8 @@ export async function seed(opts: { password?: string } = {}) {
   for (const u of USERS) {
     uid[u.key] = (await one<{ id: number }>(
       db,
-      `INSERT INTO users (email, name, title, organization_id, org_role, password_hash, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,'2026-07-01T12:00:00Z') RETURNING id`,
+      `INSERT INTO users (email, name, title, organization_id, org_role, password_hash, is_demo, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,true,'2026-07-01T12:00:00Z') RETURNING id`,
       [u.email, u.name, u.title, orgIds[u.org], u.orgRole, hash],
     ))!.id;
   }

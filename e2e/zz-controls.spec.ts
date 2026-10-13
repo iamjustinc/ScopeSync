@@ -11,7 +11,7 @@ async function signIn(browser: Browser, email: string): Promise<Page> {
   const page = await ctx.newPage();
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('scopesync-demo');
+  await page.getByLabel('Password').fill('password');
   await page.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
   return page;
@@ -23,10 +23,10 @@ let maya: Page, sam: Page, laura: Page, marcus: Page;
 let P = '';
 
 test.beforeAll(async ({ browser }) => {
-  maya = await signIn(browser, 'maya.chen@northbridge.example');
-  sam = await signIn(browser, 'sam.rivera@northbridge.example');
-  laura = await signIn(browser, 'laura.kim@acme.example');
-  marcus = await signIn(browser, 'marcus.lee@acme.example');
+  maya = await signIn(browser, 'test@gmail.com');
+  sam = await signIn(browser, 'test+sam@gmail.com');
+  laura = await signIn(browser, 'test+laura@gmail.com');
+  marcus = await signIn(browser, 'test+marcus@gmail.com');
 });
 
 test('UC1/UC2: create a project, assign members, edit and record the baseline, then it is locked', async () => {

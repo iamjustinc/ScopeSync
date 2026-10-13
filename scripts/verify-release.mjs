@@ -13,7 +13,7 @@ import pg from 'pg';
 if (existsSync('.env')) process.loadEnvFile('.env');
 const DB = process.env.VERIFY_DATABASE_URL;
 const PORT = process.env.VERIFY_PORT ?? '3201';
-const PASSWORD = process.env.SEED_PASSWORD ?? 'scopesync-demo';
+const PASSWORD = process.env.SEED_PASSWORD ?? 'password';
 if (!DB || !/_verify(\?|$)/.test(DB)) {
   console.error('Set VERIFY_DATABASE_URL to a dedicated database whose name ends in "_verify". Refusing to run.');
   process.exit(2);
@@ -68,9 +68,9 @@ async function stopServer() {
 }
 
 const EMAIL = {
-  maya: 'maya.chen@northbridge.example', jonas: 'jonas.weber@northbridge.example', daniel: 'daniel.ortiz@northbridge.example',
-  sam: 'sam.rivera@northbridge.example', tom: 'tom.becker@northbridge.example', priya: 'priya.nair@acme.example',
-  laura: 'laura.kim@acme.example', marcus: 'marcus.lee@acme.example', ravi: 'ravi.patel@kestrel.example',
+  maya: 'test@gmail.com', jonas: 'test+jonas@gmail.com', daniel: 'test+specialist@gmail.com',
+  sam: 'test+sam@gmail.com', tom: 'test+tom@gmail.com', priya: 'test+priya@gmail.com',
+  laura: 'test+laura@gmail.com', marcus: 'test+marcus@gmail.com', ravi: 'test+ravi@gmail.com',
 };
 /** One authenticated session per person: its own cookie, like a separate browser. */
 async function login(who) {

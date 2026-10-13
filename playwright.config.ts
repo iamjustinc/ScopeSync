@@ -10,7 +10,7 @@ const env = {
   SESSION_SECRET: 'e2e-session-secret-e2e-session-secret',
   PORT: '3101',
   DEMO_MODE: 'true',
-  SEED_PASSWORD: 'scopesync-demo',
+  SEED_PASSWORD: 'password',
 };
 
 export default defineConfig({
