@@ -6,7 +6,23 @@ separate browser session per person. The startup commands were also run from a c
 (application and database both stopped) on the same day. All names, companies and data are
 fictional.
 
-## Before the demo (2 minutes)
+## Two ways to run it
+
+| | URL | Data |
+|---|---|---|
+| **Hosted** | https://scope-sync-hazel.vercel.app | Hosted database (Neon). Nothing to start. |
+| **Local backup** | http://localhost:3001 | The database on this Mac. Start it with the steps below. |
+
+Both hold the same starting dataset and the same accounts and password, and the walkthrough
+is identical. They do not share data: what you do on one does not appear on the other.
+
+**Resetting the hosted demo** (no terminal needed): in Vercel open **scope-sync → Environment
+Variables**, add `RESET_DEMO_ON_DEPLOY` (type Config, Production) with **today's date in UTC**
+as `YYYY-MM-DD`, then **Deployments → latest Production → Redeploy**. About 30 seconds later
+the hosted data is back at the starting state. Delete the variable afterwards. A wrong or
+old date does nothing. From 5 pm Pacific the UTC date is already tomorrow's.
+
+## Before the demo: local backup (2 minutes)
 
 Run these in a terminal, from the repository folder
 (`/Users/justinsmacbookair/Downloads/ScopeSync/ScopeSync`), in this order. The database must
