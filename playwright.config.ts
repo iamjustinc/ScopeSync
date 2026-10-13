@@ -24,7 +24,11 @@ export default defineConfig({
   },
   webServer: {
     // Fresh demo dataset, then the production build (API + built client on one port).
-    command: 'npm run build && node --import tsx server/src/seed/run.ts --reset && node dist/server/server/src/index.js',
+    // E2E_TARGET=vercel runs the same tests against the Vercel build output instead.
+    command:
+      process.env.E2E_TARGET === 'vercel'
+        ? 'npm run vercel-build && node --import tsx server/src/seed/run.ts --reset && node scripts/vercel-local.mjs'
+        : 'npm run build && node --import tsx server/src/seed/run.ts --reset && node dist/server/server/src/index.js',
     url: 'http://localhost:3101/api/health',
     env,
     timeout: 120_000,
