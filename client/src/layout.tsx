@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from './auth';
+import { DemoSwitcher } from './DemoSwitcher';
 import { useApi } from './hooks';
 import { BrandMark, Gate, Icon, initials, ProjectNameCtx, type IconName } from './ui';
 
@@ -161,6 +162,7 @@ export function Shell() {
                   </span>
                 ))}
               </nav>
+              <DemoSwitcher projectCode={projectCode} />
               <div className="user-box">
                 {ctx && <span className="role-chip">{ctx.roleLabel}</span>}
                 <span className="avatar" aria-hidden="true">

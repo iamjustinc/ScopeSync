@@ -255,6 +255,8 @@ main:focus { outline: none; }
 .breadcrumbs a:hover { color: var(--teal); }
 .breadcrumbs .sep { margin: 0 var(--s2); color: var(--control-border); }
 .breadcrumbs [aria-current] { font-weight: 600; color: var(--ink); }
+.view-as { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--slate); font-weight: 500; }
+.view-as select { width: auto; max-width: 260px; padding: 4px 8px; font-size: 13px; background: var(--seafoam); border-color: var(--seafoam-edge); color: var(--ink); font-weight: 550; }
 .user-box { display: flex; align-items: center; gap: 10px; }
 .role-chip { color: var(--slate); font-size: 12.5px; font-weight: 450; padding-right: 10px; border-right: 1px solid var(--divider); }
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--hero-b), var(--teal)); color: #fff; display: grid; place-items: center; font-weight: 650; font-size: 11.5px; letter-spacing: 0.02em; }
@@ -670,6 +672,8 @@ main:focus { outline: none; }
   .menu-open .sidebar { transform: none; visibility: visible; transition: transform 0.15s; }
   .menu-toggle { display: inline-flex; }
   .user-name, .role-chip { display: none; }
+  .view-as > span:first-child { display: none; }
+  .view-as select { max-width: 150px; }
   .grid-2, .grid-wide-right, .grid-issues, .grid-3, .report-totals, .report-meta, .report-cols, .chain, .approver-grid { grid-template-columns: 1fr; }
   .login { grid-template-columns: 1fr; }
   .overview-hero { padding: var(--s5) var(--s4); border-radius: var(--radius-lg); }
