@@ -63,7 +63,7 @@ export function DashboardPage() {
 
             <div className="grid-main-side">
               <div className="stack">
-                <Section title="Requests needing action" count={d.pendingRequests.length} note="None of these are part of approved scope" actions={<Link to={`${b}/requests`}>All requests</Link>}>
+                <Section title="Requests needing action" count={d.pendingRequests.length} note="Not part of approved scope yet" actions={<Link to={`${b}/requests`}>All requests</Link>}>
                   {d.pendingRequests.length ? (
                     <ul className="list attention">
                       {d.pendingRequests.map((r: any) => (
@@ -72,7 +72,9 @@ export function DashboardPage() {
                           <span className="what">{r.title}</span>
                           <Pill status={r.status} />
                           <span className="next">
-                            Next: <b>{r.nextStep}</b> · Responsible: <b>{r.responsible}</b> · Submitted {fmtDate(r.submittedAt)}
+                            <span>Next: <b>{r.nextStep}</b></span>
+                            <span>Owner: <b>{r.responsible}</b></span>
+                            <span>Submitted {fmtDate(r.submittedAt)}</span>
                           </span>
                         </li>
                       ))}
@@ -91,7 +93,8 @@ export function DashboardPage() {
                           <span className="what">{t.title}</span>
                           <Pill status="blocked" />
                           <span className="next">
-                            Blocker: <b>{t.blocker}</b> · Assigned to <b>{t.assigneeName}</b>
+                            <span>Blocker: <b>{t.blocker}</b></span>
+                            <span>Owner: <b>{t.assigneeName}</b></span>
                           </span>
                         </li>
                       ))}
@@ -110,16 +113,12 @@ export function DashboardPage() {
                       <dd>{m.approvedRequirements}</dd>
                     </div>
                     <div>
-                      <dt>
-                        Approved changes since baseline
-                        <small>Applied after every required client approval</small>
-                      </dt>
+                      <dt title="Changes applied to approved scope after every required client approval">Approved changes since baseline</dt>
                       <dd>{m.approvedChanges}</dd>
                     </div>
                     <div>
-                      <dt>
+                      <dt title="Pending, clarification requested, or awaiting client approval">
                         <Link to={`${b}/requests`}>Open requests</Link>
-                        <small>Pending, clarification requested, or awaiting client approval</small>
                       </dt>
                       <dd>{m.pendingRequests}</dd>
                     </div>
@@ -142,8 +141,8 @@ export function DashboardPage() {
                   ) : (
                     <>
                       <div className="spread">
-                        <span>
-                          <strong className="num">{w.done} of {w.total}</strong> tasks done
+                        <span className="num">
+                          {w.done} of {w.total} tasks done
                         </span>
                         <span className="muted num">{w.percent}%</span>
                       </div>
@@ -162,7 +161,7 @@ export function DashboardPage() {
                   )}
                 </Section>
 
-                <Section title="Approved changes">
+                <Section title="Approved changes" count={d.approvedChanges.length} collapsible>
                   {d.approvedChanges.length ? (
                     <ul className="list">
                       {d.approvedChanges.map((c: any) => (
@@ -179,7 +178,7 @@ export function DashboardPage() {
                   )}
                 </Section>
 
-                <Section title="Recent activity" actions={<Link to={`${b}/activity`}>All activity</Link>}>
+                <Section title="Recent activity" collapsible actions={<Link to={`${b}/activity`}>All activity</Link>}>
                   <ActivityList events={d.activity} base={b} />
                 </Section>
               </div>
@@ -278,6 +277,7 @@ function RisksSection({ risks, canManage, onChange }: { risks: any[]; canManage:
         id="risks"
         title="Unresolved risks"
         count={risks.length}
+        collapsible
         actions={
           canManage && (
             <button className="btn btn-small" onClick={() => setMode(mode === 'new' ? null : 'new')}>

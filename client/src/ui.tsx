@@ -120,6 +120,7 @@ const ICONS = {
   menu: 'M2.500 4.500h11M2.500 8h11M2.500 11.500h11',
   info: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7.300v3.700M8 5h.01',
   arrow: 'M3 8h10M9.500 4.500L13 8l-3.500 3.500',
+  chevron: 'M4 6l4 4 4-4',
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -183,14 +184,58 @@ export function PageHeader({
 }
 
 /** Unboxed section: heading on a hairline. Use instead of Card when content needs no container. */
-export function Section({ title, count, actions, children, id, note }: { title: ReactNode; count?: number; actions?: ReactNode; children: ReactNode; id?: string; note?: ReactNode }) {
+export function Section({
+  title,
+  count,
+  actions,
+  children,
+  id,
+  note,
+  collapsible,
+  defaultOpen = false,
+}: {
+  title: ReactNode;
+  count?: number;
+  actions?: ReactNode;
+  children: ReactNode;
+  id?: string;
+  note?: ReactNode;
+  /** Secondary detail: renders as a native disclosure (keyboard and screen-reader operable). */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  // A link to #id elsewhere on the page opens the section it points at.
+  useEffect(() => {
+    if (!collapsible || !id) return;
+    const sync = () => window.location.hash === `#${id}` && setOpen(true);
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, [collapsible, id]);
+
+  const heading = (
+    <h2>
+      {title}
+      {count !== undefined && <span className="count">{count}</span>}
+    </h2>
+  );
+  if (collapsible)
+    return (
+      <details className="section section-collapsible" id={id} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className="section-head">
+          {heading}
+          {note && <span className="muted small">{note}</span>}
+          <Icon name="chevron" />
+        </summary>
+        {actions && <div className="section-actions card-actions">{actions}</div>}
+        {children}
+      </details>
+    );
   return (
     <section className="section" id={id}>
       <header className="section-head">
-        <h2>
-          {title}
-          {count !== undefined && <span className="count">{count}</span>}
-        </h2>
+        {heading}
         {note && <span className="muted small">{note}</span>}
         {actions && <div className="card-actions">{actions}</div>}
       </header>

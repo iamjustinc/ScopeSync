@@ -94,7 +94,7 @@ In each window open **Acme CRM Implementation**.
 
 | # | Time | Window | Do this | Expect |
 |---|---|---|---|---|
-| 1 | 0:00 | A Maya | Open **Dashboard**. | Three requests needing action with who is responsible; one blocked task; three risks; Scope position 7 / 2 / 3. |
+| 1 | 0:00 | A Maya | Open **Dashboard**. | Three requests needing action, each with its next step and owner; one blocked task; Scope position 7 / 2 / 3. Risks, approved changes and recent activity open from their headings. |
 | 2 | 0:40 | A Maya | **Requirements** → **REQ-005**. | List shows *Change Pending* but still v1.1. Detail shows **Approved now v1.1** beside **Proposed v1.2** ("This is not approved scope"), and history v1.0 → v1.1. |
 | 3 | 1:20 | B Priya | **Submit Request**. Requested change: `Add a "Preferred contact method" field to the lead form.` Reason: `Sales reps want to know whether a lead prefers email or phone.` Tick **REQ-002**. **Submit Request**. | New request **CR-007**, status **Pending**. Approved scope is untouched. |
 | 4 | 2:00 | B Priya | **Requests** → **CR-004** → answer the question: `Yes, users can be released for training that week.` → **Send Answer**. | CR-004 returns to **Pending** for the manager; the question and answer stay on the request. |

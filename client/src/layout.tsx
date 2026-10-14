@@ -118,7 +118,6 @@ export function Shell() {
               ScopeSync
             </Link>
             <nav onClick={() => setMenuOpen(false)}>
-              <div className="nav-label">Workspace</div>
               <NavLink to="/projects" end>
                 <Icon name="projects" />
                 <span>All projects</span>
@@ -126,8 +125,15 @@ export function Shell() {
               {ctx && <ProjectNav ctx={ctx} />}
             </nav>
             {ctx && (
-              <div className="access-box">
-                <strong>Your access: {ctx.roleLabel}</strong>
+              <details className="access">
+                <summary>
+                  <Icon name="info" />
+                  <span>Access details</span>
+                  <Icon name="chevron" />
+                </summary>
+                <p>
+                  Your role on this project: <strong>{ctx.roleLabel}</strong>
+                </p>
                 <ul>
                   {ACCESS_SUMMARY[ctx.role].map(([ok, text]) => (
                     <li key={text} className={ok ? 'yes' : 'no'}>
@@ -139,7 +145,7 @@ export function Shell() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </details>
             )}
           </aside>
           <div className="main">
@@ -214,13 +220,7 @@ function ProjectNav({ ctx }: { ctx: ProjectCtxValue }) {
   items.push(['Team', `${b}/team`, 'team']);
   return (
     <>
-      <div className="nav-label">Current project</div>
-      <div className="nav-project">
-        {ctx.project.name}
-        <small>
-          {ctx.project.code} · {ctx.project.clientName}
-        </small>
-      </div>
+      <div className="nav-divider" role="separator" />
       {items.map(([label, to, icon, badge]) => (
         <NavLink key={to} to={to} end={to.endsWith('/requests')}>
           <Icon name={icon} />

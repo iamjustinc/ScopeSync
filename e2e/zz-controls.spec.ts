@@ -161,7 +161,30 @@ test('Team: add, change role and remove a member; details and risks on the dashb
   await expect(maya.getByText('Project details saved.').first()).toBeVisible();
   await expect(maya.locator('.facts')).toContainText('Pilot ready');
 
+  // Sidebar: no project block; permissions live in a compact, keyboard-operable disclosure.
+  const sidebar = maya.locator('#sidebar');
+  await expect(sidebar).not.toContainText('Current project');
+  await expect(sidebar.getByRole('link')).toHaveCount(12); // brand, All projects and ten project destinations
+  await expect(maya.locator('.topbar')).toContainText('Project Manager');
+  const access = sidebar.locator('details.access');
+  await expect(access.getByText('Respond to client approvals')).toBeHidden();
+  await access.locator('summary').focus();
+  await maya.keyboard.press('Enter');
+  await expect(access.getByText('Respond to client approvals')).toBeVisible();
+  await expect(access).toContainText('Your role on this project: Project Manager');
+  await maya.keyboard.press('Enter');
+  await expect(access.getByText('Respond to client approvals')).toBeHidden();
+
+  // Risks are secondary detail: collapsed, labelled with a count, opened by keyboard or by its link.
   const risks = maya.locator('#risks');
+  await expect(risks.locator('summary')).toContainText('Unresolved risks');
+  await expect(risks.getByRole('button', { name: 'Add risk' })).toBeHidden();
+  await maya.locator('.ledger').getByRole('link', { name: 'Unresolved risks' }).click();
+  await expect(risks.getByRole('button', { name: 'Add risk' })).toBeVisible();
+  await risks.locator('summary').focus();
+  await maya.keyboard.press('Space');
+  await expect(risks.getByRole('button', { name: 'Add risk' })).toBeHidden();
+  await maya.keyboard.press('Space');
   await expect(risks).toContainText('No unresolved risks.');
   await risks.getByRole('button', { name: 'Add risk' }).click();
   await risks.getByRole('button', { name: 'Add risk' }).click(); // submit empty
@@ -175,6 +198,7 @@ test('Team: add, change role and remove a member; details and risks on the dashb
   await expect(risks.getByRole('row', { name: /RSK-001/ })).toContainText('High');
   await expect(maya.locator('.ledger > div').filter({ hasText: 'Unresolved risks' }).locator('dd')).toHaveText('1');
   await sam.goto(`${P}/dashboard`);
+  await sam.locator('#risks > summary').click();
   await expect(sam.locator('#risks')).toContainText('Pilot users not named');
   await expect(sam.locator('#risks').getByRole('button', { name: 'Edit' })).toHaveCount(0);
   await laura.goto(`${P}/dashboard`);
