@@ -118,6 +118,8 @@ function ReviewWorkspace({ d, approvals, received }: { d: any; approvals: any[];
   const covered = new Set(items.map((i) => i.requirementKey).filter(Boolean));
   const unassessed = d.linkedRequirements.filter((l: any) => !covered.has(l.key));
   const proposedCell = rejected || applied ? '' : 'cell-proposed';
+  // Approved-now content gets the seafoam treatment; once applied, the right column is the approved one.
+  const leftCell = applied ? '' : 'cell-approved';
 
   return (
     <div className="review">
@@ -166,7 +168,7 @@ function ReviewWorkspace({ d, approvals, received }: { d: any; approvals: any[];
         if (i.kind === 'add_requirement')
           return (
             <Fragment key={key}>
-              <div><L /><p className="muted">No existing requirement. This would be new scope.</p></div>
+              <div className={leftCell}><L /><p className="muted">No existing requirement. This would be new scope.</p></div>
               <div className={proposedCell}>
                 <R />
                 <div className="cell-kicker"><strong>New requirement</strong><span>v1.0</span><span>Owner: {i.proposedOwnerName ?? 'Unassigned'}</span></div>
@@ -179,7 +181,7 @@ function ReviewWorkspace({ d, approvals, received }: { d: any; approvals: any[];
         if (i.kind === 'add_deliverable')
           return (
             <Fragment key={key}>
-              <div><L /><p className="muted">No such deliverable in approved scope.</p></div>
+              <div className={leftCell}><L /><p className="muted">No such deliverable in approved scope.</p></div>
               <div className={proposedCell}>
                 <R />
                 <div className="cell-kicker"><strong>New deliverable</strong><span>Owner: {i.proposedOwnerName ?? 'Unassigned'}</span><span>Due {fmtDate(i.proposedDueDate)}</span></div>
@@ -191,7 +193,7 @@ function ReviewWorkspace({ d, approvals, received }: { d: any; approvals: any[];
         if (i.kind === 'change_deliverable_date')
           return (
             <Fragment key={key}>
-              <div>
+              <div className={leftCell}>
                 <L />
                 <div className="cell-kicker"><strong>{i.deliverableKey}</strong><span>Deliverable</span></div>
                 <p>{i.deliverableName} · due <strong className="num">{fmtDate(i.baseDueDate)}</strong></p>
@@ -206,7 +208,7 @@ function ReviewWorkspace({ d, approvals, received }: { d: any; approvals: any[];
           );
         return (
           <Fragment key={key}>
-            <div>
+            <div className={leftCell}>
               <L />
               <div className="cell-kicker">{reqLink(i.requirementKey)}<span>{i.baseTitle ?? i.currentTitle}</span><span>{i.baseVersion}</span></div>
               <p className="req-text">{i.baseDescription}</p>
@@ -237,7 +239,7 @@ function ReviewWorkspace({ d, approvals, received }: { d: any; approvals: any[];
       })}
       {unassessed.map((l: any) => (
         <Fragment key={l.key}>
-          <div>
+          <div className={leftCell}>
             <L />
             <div className="cell-kicker">{reqLink(l.key)}<span>{l.title}</span><span>{l.currentVersion}</span></div>
             <p className="small muted">Linked by the requester. Open the requirement for its approved text.</p>

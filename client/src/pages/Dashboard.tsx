@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { patch, post } from '../api';
 import { useApi, useMutation } from '../hooks';
 import { useBreadcrumbs, useProject } from '../layout';
-import { Card, Field, FormError, fmtDate, Gate, PageHeader, Pill, Section, useDocumentTitle, useToast } from '../ui';
+import { Card, Field, FormError, fmtDate, Gate, Icon, initials, Pill, Section, todayIso, useDocumentTitle, useToast } from '../ui';
 
 export function DashboardPage() {
   const ctx = useProject();
@@ -23,59 +23,74 @@ export function DashboardPage() {
         const m = d.metrics;
         const w = d.work;
         const todo = w.total - w.done - w.inProgress - w.blocked;
-        const pct = (n: number) => `${(n / Math.max(w.total, 1)) * 100}%`;
         return (
           <>
-            <PageHeader
-              eyebrow={`${p.code ?? ctx.project.code} · ${p.clientName}`}
-              title={p.name}
-              subtitle={p.description}
-              status={<Pill status={p.status} />}
-              actions={
-                <>
-                  {ctx.permissions.manageProject && (
-                    <button className="btn" onClick={() => setEditing((e) => !e)} aria-expanded={editing}>
-                      {editing ? 'Close' : 'Edit details'}
-                    </button>
-                  )}
-                  <Link className="btn btn-primary" to={`${b}/requests`}>
-                    Review requests
-                  </Link>
-                </>
-              }
-            />
+            <section className="overview-hero rise" aria-labelledby="project-title">
+              <div className="overview-top">
+                <div>
+                  <div className="eyebrow">
+                    {p.code ?? ctx.project.code} · {p.clientName}
+                  </div>
+                  <div className="overview-title">
+                    <h1 id="project-title">{p.name}</h1>
+                    <Pill status={p.status} />
+                  </div>
+                  {p.description && <p className="overview-desc">{p.description}</p>}
+                </div>
+                <div>
+                  <dl className="milestone">
+                    <dt>Next milestone</dt>
+                    <dd>
+                      {p.nextMilestone ?? 'Not set'}
+                      {p.nextMilestoneDate && <small>{fmtDate(p.nextMilestoneDate)}{daysUntil(p.nextMilestoneDate)}</small>}
+                    </dd>
+                  </dl>
+                  <div className="overview-actions">
+                    {ctx.permissions.manageProject && (
+                      <button className="btn" onClick={() => setEditing((e) => !e)} aria-expanded={editing}>
+                        {editing ? 'Close' : 'Edit details'}
+                      </button>
+                    )}
+                    <Link className="btn btn-primary" to={`${b}/requests`}>
+                      Review requests
+                    </Link>
+                  </div>
+                </div>
+              </div>
+              <dl className="overview-facts" aria-label="Project facts">
+                <div><dt>Manager</dt><dd>{p.managerName ?? 'Unassigned'}</dd></div>
+                <div><dt>Phase</dt><dd>{p.phase ?? 'Not set'}</dd></div>
+                <div><dt>Started</dt><dd>{fmtDate(p.startDate)}</dd></div>
+                <div><dt>Go-live</dt><dd>{fmtDate(p.goLiveDate)}</dd></div>
+                <div>
+                  <dt>Baseline</dt>
+                  <dd>{d.scopeSummary ? <>v1.0, recorded {fmtDate(d.scopeSummary.approvedOn)}</> : <Link to={`${b}/scope`}>Not recorded</Link>}</dd>
+                </div>
+              </dl>
+            </section>
             {editing && <ProjectEditor p={p} onSaved={async () => { setEditing(false); await reload(); }} />}
 
-            <dl className="facts" aria-label="Project facts">
-              <div><dt>Project manager</dt><dd>{p.managerName ?? 'Unassigned'}</dd></div>
-              <div><dt>Phase</dt><dd>{p.phase ?? 'Not set'}</dd></div>
-              <div><dt>Started</dt><dd>{fmtDate(p.startDate)}</dd></div>
-              <div><dt>Go-live</dt><dd>{fmtDate(p.goLiveDate)}</dd></div>
-              <div>
-                <dt>Next milestone</dt>
-                <dd>{p.nextMilestone ? <>{p.nextMilestone} <small>{fmtDate(p.nextMilestoneDate)}</small></> : 'Not set'}</dd>
-              </div>
-              <div>
-                <dt>Approved baseline</dt>
-                <dd>{d.scopeSummary ? <>v1.0 <small>recorded {fmtDate(d.scopeSummary.approvedOn)}</small></> : <Link to={`${b}/scope`}>Not recorded</Link>}</dd>
-              </div>
-            </dl>
+            <ChangePipeline base={b} api={ctx.api} />
 
             <div className="grid-main-side">
               <div className="stack">
                 <Section title="Requests needing action" count={d.pendingRequests.length} note="Not part of approved scope yet" actions={<Link to={`${b}/requests`}>All requests</Link>}>
                   {d.pendingRequests.length ? (
-                    <ul className="list attention">
-                      {d.pendingRequests.map((r: any) => (
-                        <li key={r.key}>
-                          <Link className="key-link" to={`${b}/requests/${r.key}`}>{r.key}</Link>
-                          <span className="what">{r.title}</span>
-                          <Pill status={r.status} />
-                          <span className="next">
-                            <span>Next: <b>{r.nextStep}</b></span>
-                            <span>Owner: <b>{r.responsible}</b></span>
-                            <span>Submitted {fmtDate(r.submittedAt)}</span>
-                          </span>
+                    <ul className="attention-card">
+                      {d.pendingRequests.map((r: any, i: number) => (
+                        <li key={r.key} className={`rise acc-${r.status}`} style={{ '--i': i + 2 } as CSSProperties}>
+                          <div>
+                            <div className="ac-key">{r.key} · submitted {fmtDate(r.submittedAt)}</div>
+                            <Link className="ac-title" to={`${b}/requests/${r.key}`}>{r.title}</Link>
+                          </div>
+                          <span className="ac-status"><Pill status={r.status} /></span>
+                          <div className="ac-meta">
+                            <span className="ac-next"><Icon name="arrow" /><span><span className="sr-only">Next: </span>{r.nextStep}</span></span>
+                            <span className="ac-owner">
+                              <span aria-hidden="true">{String(r.responsible).split(', ').map((n: string) => <span key={n} className="mini-avatar">{initials(n)}</span>)}</span>
+                              <span><span className="sr-only">Owner: </span>{r.responsible}</span>
+                            </span>
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -86,16 +101,21 @@ export function DashboardPage() {
 
                 {d.blockedTasks && d.blockedTasks.length > 0 && (
                   <Section title="Blocked work" count={d.blockedTasks.length} actions={<Link to={`${b}/issues?tab=work`}>Assigned work</Link>}>
-                    <ul className="list attention">
+                    <ul className="attention-card">
                       {d.blockedTasks.map((t: any) => (
-                        <li key={t.key}>
-                          <span className="key-link">{t.key}</span>
-                          <span className="what">{t.title}</span>
-                          <Pill status="blocked" />
-                          <span className="next">
-                            <span>Blocker: <b>{t.blocker}</b></span>
-                            <span>Owner: <b>{t.assigneeName}</b></span>
-                          </span>
+                        <li key={t.key} className="acc-blocked">
+                          <div>
+                            <div className="ac-key">{t.key}</div>
+                            <span className="ac-title">{t.title}</span>
+                          </div>
+                          <span className="ac-status"><Pill status="blocked" /></span>
+                          <div className="ac-meta">
+                            <span className="ac-next"><span className="sr-only">Blocker: </span>{t.blocker}</span>
+                            <span className="ac-owner">
+                              <span className="mini-avatar" aria-hidden="true">{initials(t.assigneeName ?? '?')}</span>
+                              <span><span className="sr-only">Owner: </span>{t.assigneeName}</span>
+                            </span>
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -106,60 +126,57 @@ export function DashboardPage() {
               </div>
 
               <div className="stack">
-                <Section title="Scope position" actions={<Link to={`${b}/scope`}>Approved scope</Link>}>
-                  <dl className="ledger">
-                    <div>
-                      <dt><Link to={`${b}/requirements`}>Approved requirements</Link></dt>
-                      <dd>{m.approvedRequirements}</dd>
-                    </div>
-                    <div>
-                      <dt title="Changes applied to approved scope after every required client approval">Approved changes since baseline</dt>
-                      <dd>{m.approvedChanges}</dd>
-                    </div>
-                    <div>
-                      <dt title="Pending, clarification requested, or awaiting client approval">
-                        <Link to={`${b}/requests`}>Open requests</Link>
-                      </dt>
-                      <dd>{m.pendingRequests}</dd>
-                    </div>
-                    <div>
-                      <dt><Link to={`${b}/issues`}>Open requirement issues</Link></dt>
-                      <dd>{m.openIssues}</dd>
-                    </div>
-                    {m.unresolvedRisks !== null && (
-                      <div>
-                        <dt><a href="#risks">Unresolved risks</a></dt>
-                        <dd>{m.unresolvedRisks}</dd>
+                <div className="side-panel">
+                  <Section title="Work progress" actions={<Link to={`${b}/issues?tab=work`}>Assigned work</Link>}>
+                    {w.percent === null ? (
+                      <p className="muted">No work recorded.</p>
+                    ) : (
+                      <div className="work-ring">
+                        <WorkRing w={w} todo={todo} />
+                        <div>
+                          <p className="num" style={{ fontWeight: 600 }}>{w.done} of {w.total} tasks done</p>
+                          <ul className="work-legend">
+                            <li><i style={{ background: 'var(--teal)' }} />Done<b>{w.done}</b></li>
+                            <li><i style={{ background: '#7fb8b4' }} />In progress<b>{w.inProgress}</b></li>
+                            <li><i style={{ background: 'var(--danger)' }} />Blocked<b>{w.blocked}</b></li>
+                            <li><i style={{ background: 'var(--neutral-edge)' }} />Not started<b>{todo}</b></li>
+                          </ul>
+                        </div>
                       </div>
                     )}
-                  </dl>
-                </Section>
+                  </Section>
+                </div>
 
-                <Section title="Work progress" actions={<Link to={`${b}/issues?tab=work`}>Assigned work</Link>}>
-                  {w.percent === null ? (
-                    <p className="muted">No work recorded.</p>
-                  ) : (
-                    <>
-                      <div className="spread">
-                        <span className="num">
-                          {w.done} of {w.total} tasks done
-                        </span>
-                        <span className="muted num">{w.percent}%</span>
+                <div className="side-panel">
+                  <Section title="Scope position" actions={<Link to={`${b}/scope`}>Approved scope</Link>}>
+                    <dl className="ledger">
+                      <div>
+                        <dt><Link to={`${b}/requirements`}>Approved requirements</Link></dt>
+                        <dd>{m.approvedRequirements}</dd>
                       </div>
-                      <div className="workbar" role="img" aria-label={`${w.done} done, ${w.inProgress} in progress, ${w.blocked} blocked, ${todo} not started, of ${w.total} tasks`}>
-                        <span className="seg-done" style={{ width: pct(w.done) }} />
-                        <span className="seg-progress" style={{ width: pct(w.inProgress) }} />
-                        <span className="seg-blocked" style={{ width: pct(w.blocked) }} />
+                      <div>
+                        <dt title="Changes applied to approved scope after every required client approval">Approved changes since baseline</dt>
+                        <dd>{m.approvedChanges}</dd>
                       </div>
-                      <ul className="workbar-legend">
-                        <li><i className="seg-done" />{w.done} done</li>
-                        <li><i className="seg-progress" />{w.inProgress} in progress</li>
-                        <li><i className="seg-blocked" />{w.blocked} blocked</li>
-                        <li><i className="seg-todo" />{todo} not started</li>
-                      </ul>
-                    </>
-                  )}
-                </Section>
+                      <div>
+                        <dt title="Pending, clarification requested, or awaiting client approval">
+                          <Link to={`${b}/requests`}>Open requests</Link>
+                        </dt>
+                        <dd>{m.pendingRequests}</dd>
+                      </div>
+                      <div>
+                        <dt><Link to={`${b}/issues`}>Open requirement issues</Link></dt>
+                        <dd>{m.openIssues}</dd>
+                      </div>
+                      {m.unresolvedRisks !== null && (
+                        <div>
+                          <dt><a href="#risks">Unresolved risks</a></dt>
+                          <dd>{m.unresolvedRisks}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </Section>
+                </div>
 
                 <Section title="Approved changes" count={d.approvedChanges.length} collapsible>
                   {d.approvedChanges.length ? (
@@ -187,6 +204,96 @@ export function DashboardPage() {
         );
       }}
     </Gate>
+  );
+}
+
+/** "in 12 days" for a future date, nothing otherwise. */
+function daysUntil(iso: string) {
+  const days = Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(todayIso() + 'T00:00:00Z')) / 86400000);
+  if (days > 1) return ` · in ${days} days`;
+  if (days === 1) return ' · tomorrow';
+  if (days === 0) return ' · today';
+  return '';
+}
+
+const PIPELINE: Array<{ status: string; cls: string; label: string; hint: string }> = [
+  { status: 'pending', cls: 'sn-pending', label: 'Pending', hint: 'Waiting for assessment or a decision' },
+  { status: 'awaiting_client_approval', cls: 'sn-awaiting', label: 'Awaiting client approval', hint: 'Accepted; scope unchanged until every approver signs' },
+  { status: 'approved', cls: 'sn-approved', label: 'Approved', hint: 'Applied to approved scope' },
+  { status: 'clarification_requested', cls: 'sn-clarify', label: 'Clarification requested', hint: 'Waiting for the client to answer' },
+  { status: 'rejected', cls: 'sn-rejected', label: 'Rejected', hint: 'Closed; approved scope unchanged' },
+];
+
+/**
+ * Requests by their CURRENT status, from the same request list the Requests page shows. Each
+ * stage opens that list filtered to the stage. It is a snapshot of where requests are now, not
+ * a funnel: a request can be clarified more than once, and rejection can happen at any point.
+ */
+function ChangePipeline({ base, api }: { base: string; api: string }) {
+  const state = useApi<{ total: number; requests: Array<{ status: string }> }>(`${api}/requests`);
+  const counts: Record<string, number> = {};
+  for (const r of state.data?.requests ?? []) counts[r.status] = (counts[r.status] ?? 0) + 1;
+  const total = state.data?.total ?? 0;
+  return (
+    <section className="pipeline-card rise" style={{ '--i': 1 } as CSSProperties} aria-labelledby="pipeline-title">
+      <div className="pipeline-head">
+        <div>
+          <h2 id="pipeline-title">Change pipeline</h2>
+          <p>Every request by its current status{state.data ? <> · <span className="num">{total}</span> in total</> : null}. Select a stage to see its requests.</p>
+        </div>
+      </div>
+      {state.error ? (
+        <p className="muted">The pipeline could not be loaded. The request list is still available under Requests.</p>
+      ) : (
+        <div className="pipeline">
+          {PIPELINE.map((s) => {
+            const n = counts[s.status] ?? 0;
+            return (
+              <Link key={s.status} to={`${base}/requests?status=${s.status}`} className={`stage-node ${s.cls} ${n ? '' : 'is-empty'}`} aria-label={`${s.label}: ${state.data ? n : 'loading'} request${n === 1 ? '' : 's'}. Open the filtered request list.`}>
+                {(s.status === 'awaiting_client_approval' || s.status === 'approved') && <span className="pipe-link" aria-hidden="true" />}
+                <span className="count">{state.data ? n : '–'}</span>
+                <span className="label">{s.label}</span>
+                <span className="hint">{s.hint}</span>
+              </Link>
+            );
+          })}
+          <p className="pipeline-off">Rejection can happen at any stage. It closes the request and leaves approved scope unchanged.</p>
+        </div>
+      )}
+      <ul className="pipeline-legend" aria-hidden="true">
+        <li><i />Approval path</li>
+        <li><i className="dash" />Side outcomes: clarification returns to Pending; rejection closes the request</li>
+      </ul>
+    </section>
+  );
+}
+
+function WorkRing({ w, todo }: { w: { total: number; done: number; inProgress: number; blocked: number; percent: number | null }; todo: number }) {
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const segs = [
+    [w.done, 'var(--teal)'],
+    [w.inProgress, '#7fb8b4'],
+    [w.blocked, 'var(--danger)'],
+    [todo, 'var(--neutral-edge)'],
+  ] as const;
+  let offset = 0;
+  return (
+    <div className="work-ring-center">
+      <svg viewBox="0 0 108 108" role="img" aria-label={`${w.done} done, ${w.inProgress} in progress, ${w.blocked} blocked, ${todo} not started, of ${w.total} tasks`}>
+        <circle cx="54" cy="54" r={r} stroke="var(--subtle)" />
+        {segs.map(([n, color], i) => {
+          const len = (n / Math.max(w.total, 1)) * c;
+          const el = n ? <circle key={i} className="seg" cx="54" cy="54" r={r} stroke={color} strokeDasharray={`${Math.max(len - 2, 0)} ${c}`} strokeDashoffset={-offset} /> : null;
+          offset += len;
+          return el;
+        })}
+      </svg>
+      <span className="work-ring-label" aria-hidden="true">
+        <span>{w.percent}%</span>
+        <small>done</small>
+      </span>
+    </div>
   );
 }
 

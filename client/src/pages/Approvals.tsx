@@ -80,7 +80,7 @@ function ApprovalView({ d, reload }: { d: any; reload: () => Promise<void> }) {
         actions={<Link className="btn" to={`${b}/requests/${d.key}`}>View Request</Link>}
       />
       {open ? (
-        <div className="banner banner-warn">
+        <div className="banner banner-await">
           <strong>Awaiting client approval ({received} of {total} received).</strong> The approved scope does not change until every required approver has approved.
         </div>
       ) : (

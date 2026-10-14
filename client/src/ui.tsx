@@ -35,7 +35,7 @@ export const initials = (name: string) =>
 
 /* ---------------- status pills ---------------- */
 
-type Tone = 'amber' | 'blue' | 'purple' | 'green' | 'red' | 'gray';
+type Tone = 'amber' | 'blue' | 'purple' | 'green' | 'red' | 'gray' | 'cobalt';
 const STATUS: Record<string, [string, Tone]> = {
   // requests
   pending: ['Pending', 'amber'],
@@ -54,7 +54,7 @@ const STATUS: Record<string, [string, Tone]> = {
   retired: ['Retired', 'gray'],
   current: ['Current approved', 'green'],
   superseded: ['Superseded', 'gray'],
-  proposed: ['Proposed, not approved', 'amber'],
+  proposed: ['Proposed, not approved', 'cobalt'],
   // issues
   open: ['Open', 'amber'],
   in_discussion: ['In Discussion', 'blue'],

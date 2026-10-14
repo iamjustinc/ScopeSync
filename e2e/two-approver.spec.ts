@@ -136,7 +136,7 @@ test('issue clarification and a blocker update the records', async ({ browser })
   await expect(daniel.getByText('Waiting for final KPI definitions from Acme.')).toBeVisible();
 
   await daniel.goto(`${P}/dashboard`);
-  await expect(daniel.getByText(/2 blocked/)).toBeVisible();
+  await expect(daniel.locator('.work-legend li').filter({ hasText: 'Blocked' })).toContainText('2');
 });
 
 test('a role switch is not possible without signing in, and other projects stay hidden', async ({ browser }) => {

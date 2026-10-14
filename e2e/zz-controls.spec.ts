@@ -159,7 +159,7 @@ test('Team: add, change role and remove a member; details and risks on the dashb
   await maya.getByLabel('Milestone date').fill('2026-11-20');
   await maya.getByRole('button', { name: 'Save details' }).click();
   await expect(maya.getByText('Project details saved.').first()).toBeVisible();
-  await expect(maya.locator('.facts')).toContainText('Pilot ready');
+  await expect(maya.locator('.overview-hero')).toContainText('Pilot ready');
 
   // Sidebar: no project block; permissions live in a compact, keyboard-operable disclosure.
   const sidebar = maya.locator('#sidebar');
@@ -432,4 +432,28 @@ test('UC8, report controls and activity links', async () => {
   await expect(sam).toHaveURL(/\/login$/);
   await sam.goto(`${P}/dashboard`);
   await expect(sam).toHaveURL(/\/login$/);
+});
+
+test('Change pipeline: counts come from the stored requests and each stage opens the filtered list', async () => {
+  for (const project of [P, '/p/PRJ-001']) {
+    await maya.goto(`${project}/dashboard`);
+    const pipeline = maya.getByRole('region', { name: 'Change pipeline' });
+    await expect(pipeline.locator('.stage-node')).toHaveCount(5);
+    await expect(pipeline.locator('.stage-node .count').first()).not.toHaveText('–');
+    const total = Number((await pipeline.locator('.pipeline-head p .num').innerText()).trim());
+    const stages = ['Pending', 'Awaiting client approval', 'Approved', 'Clarification requested', 'Rejected'];
+    let sum = 0;
+    for (const label of stages) {
+      await maya.goto(`${project}/dashboard`);
+      const node = maya.getByRole('region', { name: 'Change pipeline' }).getByRole('link', { name: new RegExp(`^${label}:`) });
+      await expect(node.locator('.count')).not.toHaveText('–');
+      const n = Number(await node.locator('.count').innerText());
+      sum += n;
+      await node.click();
+      await expect(maya).toHaveURL(/\/requests\?status=/);
+      await expect(maya.getByLabel('Filter by status')).not.toHaveValue('');
+      await expect(maya.getByRole('heading', { name: new RegExp(`^${n} of ${total} requests$`) })).toBeVisible();
+    }
+    expect(sum).toBe(total); // every request is in exactly one stage
+  }
 });
