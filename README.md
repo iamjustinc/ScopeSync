@@ -1,5 +1,25 @@
 # ScopeSync
 
+**Change control for client implementation projects: no scope change is applied until the project manager accepts it and every designated client approver signs off.**
+
+**Live demo:** https://scope-sync-hazel.vercel.app (use **Continue with demo access** on the sign-in page to pick a fictional demo account)
+
+## At a glance
+
+- **Who it's for:** implementation and professional-services teams (project managers, implementation specialists, account managers) and their client stakeholders, for example during a CRM rollout.
+- **Problem:** scope creep lives in email threads. Nobody can say which version of a requirement was approved, who approved a change, or what it did to the timeline.
+- **What you can do:**
+  - Record an approved baseline of requirements and deliverables.
+  - Let clients submit change requests, and ask for clarification.
+  - Write impact assessments (hours, timeline moves, proposed requirement text with a word-level diff) and decide on them.
+  - Collect approval from every required client approver. The change is then applied once, atomically, and only if it's still based on the current versions.
+  - Track issues, tasks, risks and team activity, and print a period report reconstructed "as of" any date.
+  - Every role sees only what it should: clients never see internal notes.
+- **Built with:** TypeScript, Node 22, Express 5, PostgreSQL 16 (plain SQL migrations), React 19, Vite, Vitest/Supertest and Playwright. Deployed on Vercel with Neon.
+- **Honest status:** first release, with 49 API tests, 11 browser E2E tests and a 235-check release verification passing (see [docs/PROGRESS.md](docs/PROGRESS.md)). There are no AI features, integrations, file uploads, user-admin UI or live push updates yet. All names, companies and data are fictional.
+
+---
+
 Scope tracking and change management for client implementation projects. ScopeSync keeps the
 approved scope, client change requests, impact assessments, manager decisions and required
 client approvals in one place, and keeps a traceable version history of every requirement.
